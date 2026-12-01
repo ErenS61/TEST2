@@ -8,16 +8,16 @@ const servicesConfig = {
     "Vente de fioul domestique": { icon: "fa-solid fa-gas-pump", color: "#cccc00" },
     "Vente de pétrole lampant": { icon: "fa-solid fa-gas-pump", color: "#cccc00" },
     "Carburant additivé": { icon: "fa-solid fa-flask", color: "#9966cc" },
-    "Station de gonflage": { icon: "fa-solid fa-tire-flat", color: "#3399ff" },
+    "Station de gonflage": { icon: "fa-solid fa-wind", color: "#3399ff" },
     "Vente d'additifs carburants": { icon: "fa-solid fa-vial", color: "#9966cc" },
 
     // Services véhicules - Couleur: Vert
-    "Lavage automatique": { icon: "fa-solid fa-car-wash", color: "#33cc33" },
+    "Lavage automatique": { icon: "fa-solid fa-soap", color: "#33cc33" },
     "Lavage manuel": { icon: "fa-solid fa-hand-sparkles", color: "#33cc33" },
-    Laverie: { icon: "fa-solid fa-washing-machine", color: "#33cc33" },
+    Laverie: { icon: "fa-solid fa-shirt", color: "#33cc33" },
 
-    "Location de véhicule": { icon: "fa-solid fa-car-key", color: "#33cc33" },
-    "Relais colis": { icon: "fa-solid fa-box-isometric-tape", color: "#33cc33" },
+    "Location de véhicule": { icon: "fa-solid fa-key", color: "#33cc33" },
+    "Relais colis": { icon: "fa-solid fa-box", color: "#33cc33" },
     "Services réparation / entretien": { icon: "fa-solid fa-screwdriver-wrench", color: "#33cc33" },
     Douches: { icon: "fa-solid fa-shower", color: "#33cc33" },
 
@@ -28,10 +28,10 @@ const servicesConfig = {
     "Restauration à emporter": { icon: "fa-solid fa-hamburger", color: "#ff6600" },
     "Restauration sur place": { icon: "fa-solid fa-utensils", color: "#ff6600" },
     Bar: { icon: "fa-solid fa-coffee", color: "#ff6600" },
-    "Toilettes publiques": { icon: "fa-solid fa-restroom-simple", color: "#ff9933" },
+    "Toilettes publiques": { icon: "fa-solid fa-restroom", color: "#ff9933" },
 
     // Services financiers - Couleur: Violet
-    "DAB (Distributeur automatique de billets)": { icon: "fa-solid fa-money-from-bracket", color: "#9966cc" },
+    "DAB (Distributeur automatique de billets)": { icon: "fa-solid fa-money-bill-wave", color: "#9966cc" },
 
     // Services divers - Couleur: Cyan
     Wifi: { icon: "fa-solid fa-wifi", color: "#00ccff" },

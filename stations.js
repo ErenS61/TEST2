@@ -12,7 +12,7 @@ const stationsParVille = {
     { id: "68200026", nom: "Costco Mulhouse", logo: "Logo/Costco.png" }
   ],
   "Illzach": [
-    { id: "68110010", nom: "Eni Illzach", logo: "Logo/Eni.png" },
+    { id: "68110009", nom: "Eni Illzach", logo: "Logo/Eni.png" },
     { id: "68110006", nom: "TotalEnergies Access - Relais Île Napoléon", logo: "Logo/TotalEnergies Access.png" },
     { id: "68313001", nom: "Carrefour Mulhouse", logo: "Logo/Carrefour.png" }
   ],
@@ -75,8 +75,7 @@ const stationsParVille = {
   "Wittelsheim": [
     { id: "68310001", nom: "Super U Wittelsheim", logo: "Logo/Super U.png" }
   ],
-  "Burnhaupt-le-Bas": [
-    { id: "68520006", nom: "TotalEnergies - Relais de la Porte d'Alsace Nord", logo: "Logo/TotalEnergies.png" },
-    { id: "68520011", nom: "Eni - Porte d'Alsace", logo: "Logo/Eni.png" }
+  "Cernay": [
+    { id: "68703001", nom: "E.Leclerc Cernay", logo: "Logo/E.Leclerc.png" }
   ]
 };
