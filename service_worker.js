@@ -15,7 +15,7 @@
 //  propre (les anciens caches "prix-carburants-*" sont supprimés).
 // =====================================================================
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_PREFIX = "prix-carburants-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -27,7 +27,8 @@ const PRECACHE_FILES = [
   "script.js",
   "stations.js",
   "services.js",
-  "manifest.json"
+  "manifest.json",
+  "chart.umd.min.js" // bibliothèque des graphiques d'historique
 ];
 
 self.addEventListener("install", (event) => {

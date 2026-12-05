@@ -147,7 +147,7 @@
   }
 
   // Fenêtre modale générique (même structure HTML que les anciennes modales)
-  // prefix : "favorites" | "services" | "hours" | "map" | "navigation"
+  // prefix : "favorites" | "services" | "hours" | "map" | "navigation" | "history"
   function createModal(prefix, titleText, onClose) {
     const modal = el("div", `${prefix}-modal`);
     const content = el("div", `${prefix}-content`);
@@ -245,7 +245,7 @@
   }
 
   function hideStationButtons() {
-    ["favoriteButton", "servicesButton", "hoursButton"].forEach((id) => {
+    ["favoriteButton", "servicesButton", "hoursButton", "historyButton"].forEach((id) => {
       const button = $(id);
       if (button) button.style.display = "none";
     });
@@ -465,6 +465,8 @@
     if (servicesButton) servicesButton.style.display = "flex";
     const hoursButton = $("hoursButton");
     if (hoursButton) hoursButton.style.display = record.horaires ? "flex" : "none";
+    const historyButton = $("historyButton");
+    if (historyButton) historyButton.style.display = "flex";
 
     // Adresse
     const stationInfo = $("stationInfo");
@@ -1111,11 +1113,601 @@
   }
 
   /* ===================================================================
+   *  HISTORIQUE DES PRIX
+   *  Données : historique/<id>.json (écrites par le robot GitHub Actions)
+   *  Graphique : Chart.js, hébergé dans le dépôt (chart.umd.min.js),
+   *  chargé seulement à l'ouverture de l'historique.
+   * =================================================================== */
+
+  const HISTORY_DIR = "historique/";
+  const CHART_LIB = "chart.umd.min.js";
+  const HISTORY_PERIODS = [
+    { label: "7 j", days: 7 },
+    { label: "30 j", days: 30 },
+    { label: "90 j", days: 90 },
+    { label: "Tout", days: 0 }
+  ];
+  const DAY_MS = 86400000;
+
+  let chartLibPromise = null;
+  let historyChart = null;
+
+  function loadChartLibrary() {
+    if (window.Chart) return Promise.resolve();
+    if (!chartLibPromise) {
+      chartLibPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = CHART_LIB;
+        script.onload = () => resolve();
+        script.onerror = () => {
+          chartLibPromise = null;
+          reject(new Error("Chart.js introuvable"));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return chartLibPromise;
+  }
+
+  function destroyHistoryChart() {
+    if (historyChart) {
+      historyChart.destroy();
+      historyChart = null;
+    }
+  }
+
+  // Style de la fenêtre d'historique (injecté ici pour ne pas toucher à styles.css)
+  function injectHistoryStyles() {
+    if ($("history-styles")) return;
+    const style = document.createElement("style");
+    style.id = "history-styles";
+    style.textContent = `
+      .floating-buttons button.history-button { background-color: rgba(0, 200, 120, 0.5) !important; }
+      .floating-buttons button.history-button:hover { background-color: rgba(0, 200, 120, 0.8) !important; }
+
+      .history-modal {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.8); z-index: 10000;
+        display: flex; justify-content: center; align-items: center;
+        padding: 20px; box-sizing: border-box;
+      }
+      .history-content {
+        background: linear-gradient(160deg, #222, #333);
+        border: 2px solid #00ffcc; border-radius: 15px; padding: 1.2rem;
+        width: 95vw; max-width: 760px; max-height: 90vh; overflow-y: auto;
+        box-shadow: 0 0 20px #00ffcc66; margin: auto; box-sizing: border-box;
+        animation: fadeInScale 0.3s ease-out forwards; color: #fff;
+      }
+      .history-content h2 { color: #00ffcc; margin: 0 0 1rem; text-align: center; font-size: 1.3rem; padding: 0 30px; }
+      .close-history {
+        position: absolute; top: 10px; right: 10px; background: none; border: none;
+        color: #aaa; font-size: 1.8rem; cursor: pointer; transition: color 0.2s;
+        width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+        border-radius: 50%;
+      }
+      .close-history:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+
+      .history-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .history-chip {
+        flex: 1 1 120px; border: 2px solid var(--c); border-radius: 12px;
+        padding: 6px 10px; background: rgba(255, 255, 255, 0.05); color: #fff;
+        cursor: pointer; text-align: left; font: inherit; transition: opacity 0.2s, background 0.2s;
+      }
+      .history-chip:hover { background: rgba(255, 255, 255, 0.12); }
+      .history-chip.off { opacity: 0.4; border-style: dashed; }
+      .history-chip .chip-name { font-size: 0.8rem; color: #ccc; }
+      .history-chip .chip-price { font-size: 1.15rem; font-weight: bold; }
+      .history-chip .chip-trend { font-size: 0.8rem; margin-left: 6px; }
+      .history-chip .chip-trend.up { color: #ff7b7b; }
+      .history-chip .chip-trend.down { color: #5dffb0; }
+      .history-chip .chip-range { font-size: 0.72rem; color: #aaa; margin-top: 2px; }
+
+      .history-periods { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+      .history-periods button {
+        border: 1px solid #00ffcc; background: transparent; color: #00ffcc; border-radius: 999px;
+        padding: 5px 14px; cursor: pointer; font: inherit; font-size: 0.9rem; transition: all 0.2s;
+      }
+      .history-periods button.active { background: #00ffcc; color: #1a1a1a; font-weight: bold; }
+
+      .history-chart { position: relative; height: 320px; }
+      .history-info { color: #aaa; font-size: 0.78rem; margin-top: 10px; text-align: center; line-height: 1.4; }
+      .history-empty { text-align: center; padding: 1.5rem 0.5rem; color: #ddd; line-height: 1.5; }
+      @media (max-width: 480px) { .history-chart { height: 260px; } .history-content { padding: 1rem 0.8rem; } }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // Ajoute le bouton "Historique" aux boutons flottants (copie du bouton Horaires)
+  function ensureHistoryButton() {
+    if ($("historyButton")) return;
+    const model = $("hoursButton");
+    if (!model || !model.parentNode) return;
+
+    injectHistoryStyles();
+    const button = model.cloneNode(false);
+    button.id = "historyButton";
+    button.removeAttribute("onclick");
+    button.classList.remove("visible");
+    button.classList.add("history-button");
+    button.title = "Historique des prix";
+    button.setAttribute("aria-label", "Historique des prix");
+    button.innerHTML = '<i class="fa-solid fa-chart-line"></i>';
+    button.style.display = "none";
+    button.addEventListener("click", showHistory);
+    model.after(button);
+  }
+
+  /* ----- Formats ----- */
+
+  function fmtPrice(value) {
+    return `${value.toFixed(3).replace(".", ",")} €`;
+  }
+
+  function fmtDelta(value) {
+    return `${value > 0 ? "+" : "−"}${Math.abs(value).toFixed(3).replace(".", ",")}`;
+  }
+
+  function fmtDateTime(ms) {
+    return new Date(ms).toLocaleString("fr-FR", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function fmtShort(ms) {
+    return new Date(ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function hexToRgba(hex, alpha) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  }
+
+  /* ----- Calculs sur une série brute : [{ t (ms), p (prix ou null) }] ----- */
+
+  // Dernier point dont la date est <= x
+  function lastIndexAtOrBefore(points, x) {
+    let lo = 0;
+    let hi = points.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (points[mid].t <= x) {
+        found = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return found;
+  }
+
+  // Valeur en vigueur à l'instant x : { p, t, prev } ou null si avant le premier point
+  function valueAt(points, x) {
+    const i = lastIndexAtOrBefore(points, x);
+    if (i < 0) return null;
+    let prev = null;
+    for (let j = i - 1; j >= 0; j--) {
+      if (points[j].p !== null) {
+        prev = points[j].p;
+        break;
+      }
+    }
+    return { p: points[i].p, t: points[i].t, prev };
+  }
+
+  // Min / max du prix sur [from, to] (en comptant le prix déjà en vigueur à "from")
+  function rangeStats(points, from, to) {
+    const values = [];
+    const start = valueAt(points, from);
+    if (start && start.p !== null) values.push(start.p);
+    points.forEach((pt) => {
+      if (pt.t >= from && pt.t <= to && pt.p !== null) values.push(pt.p);
+    });
+    return values.length ? { min: Math.min(...values), max: Math.max(...values) } : null;
+  }
+
+  // Points pour Chart.js : on prolonge chaque palier jusqu'au changement suivant,
+  // jusqu'à "maintenant", ou jusqu'au début d'une rupture (la courbe s'interrompt).
+  function toChartData(points, nowMs) {
+    const data = [];
+    let previous = null;
+    points.forEach((pt) => {
+      if (pt.p === null) {
+        if (previous !== null) data.push({ x: pt.t, y: previous });
+        data.push({ x: pt.t, y: null });
+      } else {
+        data.push({ x: pt.t, y: pt.p });
+      }
+      previous = pt.p;
+    });
+    if (previous !== null) data.push({ x: nowMs, y: previous });
+    return data;
+  }
+
+  // Graduations alignées sur des heures / jours "ronds"
+  function buildTicks(min, max) {
+    const span = max - min;
+    const ticks = [];
+    let step;
+    let start;
+    if (span <= 2 * DAY_MS) {
+      const hours = span <= 12 * 3600000 ? 2 : span <= DAY_MS ? 4 : 6;
+      step = hours * 3600000;
+      const d = new Date(min);
+      d.setMinutes(0, 0, 0);
+      d.setHours(Math.ceil((d.getHours() + (d.getTime() < min ? 1 : 0)) / hours) * hours);
+      start = d.getTime();
+    } else {
+      const days = Math.max(1, Math.ceil(span / DAY_MS / 6));
+      step = days * DAY_MS;
+      const d = new Date(min);
+      d.setHours(0, 0, 0, 0);
+      if (d.getTime() < min) d.setDate(d.getDate() + 1);
+      start = d.getTime();
+    }
+    for (let t = start; t <= max; t += step) ticks.push({ value: t });
+    return ticks;
+  }
+
+  function fmtTick(value, span) {
+    const d = new Date(value);
+    if (span <= 2 * DAY_MS) return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+  }
+
+  /* ----- Mode d'interaction Chart.js : valeur en vigueur sous le curseur ----- */
+  // Les prix changent par paliers : au survol on affiche le prix valable à cette
+  // date (et non le point le plus proche, qui pourrait être le changement suivant).
+  function registerHistoryInteraction() {
+    if (window.Chart.Interaction.modes.stepAt) return;
+
+    window.Chart.Interaction.modes.stepAt = function (chart, e) {
+      const position = window.Chart.helpers.getRelativePosition(e, chart);
+      const xValue = chart.scales.x.getValueForPixel(position.x);
+      chart.$cursorX = xValue;
+
+      const items = [];
+      chart.data.datasets.forEach((dataset, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return;
+        const index = lastIndexAtOrBefore(dataset.data.map((d) => ({ t: d.x })), xValue);
+        const meta = chart.getDatasetMeta(datasetIndex);
+        if (index >= 0 && meta.data[index]) items.push({ element: meta.data[index], datasetIndex, index });
+      });
+      return items;
+    };
+
+    window.Chart.Tooltip.positioners.cursor = function (elements, eventPosition) {
+      return { x: eventPosition.x, y: eventPosition.y };
+    };
+  }
+
+  // Trait vertical + un point sur chaque courbe, à l'endroit du curseur
+  const historyCrosshair = {
+    id: "historyCrosshair",
+    afterDatasetsDraw(chart) {
+      const active = chart.tooltip && chart.tooltip.getActiveElements();
+      if (!active || !active.length || chart.$cursorX === undefined) return;
+
+      const { ctx, chartArea, scales } = chart;
+      const x = scales.x.getPixelForValue(chart.$cursorX);
+      if (x < chartArea.left || x > chartArea.right) return;
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, chartArea.top);
+      ctx.lineTo(x, chartArea.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      active.forEach(({ datasetIndex }) => {
+        const dataset = chart.data.datasets[datasetIndex];
+        const current = valueAt(dataset.raw, chart.$cursorX);
+        if (!current || current.p === null) return;
+        const y = scales.y.getPixelForValue(current.p);
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = dataset.borderColor;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+  };
+
+  /* ----- Fenêtre ----- */
+
+  async function fetchHistory(stationId) {
+    const res = await fetch(`${HISTORY_DIR}${encodeURIComponent(stationId)}.json`, { cache: "no-store" });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  function showHistoryMessage(body, title, text) {
+    const box = el("div", "history-empty");
+    box.appendChild(el("strong", null, title));
+    box.appendChild(document.createElement("br"));
+    box.append(text);
+    body.replaceChildren(box);
+  }
+
+  async function showHistory() {
+    if (!selectedStationId) {
+      showSystemMessage("Sélectionne d'abord une station", true);
+      return;
+    }
+    injectHistoryStyles();
+
+    const stationId = selectedStationId;
+    const found = findStation(stationId);
+    const { modal, content } = createModal("history", `📈 Historique - ${found ? found.station.nom : ""}`, destroyHistoryChart);
+
+    const body = el("div");
+    body.appendChild(el("div", "history-info", "Chargement…"));
+    content.appendChild(body);
+
+    try {
+      const history = await fetchHistory(stationId);
+      if (!document.body.contains(modal)) return;
+
+      if (!history || !history.carburants || !Object.keys(history.carburants).length) {
+        showHistoryMessage(
+          body,
+          "Pas encore d'historique pour cette station",
+          "Les prix sont enregistrés automatiquement plusieurs fois par jour. Reviens dans quelques jours."
+        );
+        return;
+      }
+
+      await loadChartLibrary();
+      if (!document.body.contains(modal)) return;
+      renderHistory(body, history);
+    } catch (err) {
+      console.error("Erreur historique :", err);
+      if (document.body.contains(modal)) {
+        showHistoryMessage(body, "Impossible de charger l'historique", "Vérifie ta connexion puis réessaie.");
+      }
+    }
+  }
+
+  function renderHistory(body, history) {
+    registerHistoryInteraction();
+    destroyHistoryChart();
+
+    const nowMs = Date.now();
+
+    // Une série par carburant présent dans l'historique, dans l'ordre habituel
+    const fuels = [];
+    Object.entries(CARBURANTS).forEach(([champ, info]) => {
+      const key = champ.replace("_prix", "");
+      const points = history.carburants[key];
+      if (!points || !points.length) return;
+      fuels.push({
+        key,
+        nom: info.nom,
+        color: info.couleur,
+        raw: points.map(([t, p]) => ({ t: t * 1000, p }))
+      });
+    });
+
+    const firstMs = Math.min(...fuels.map((f) => f.raw[0].t));
+    let periodDays = 30;
+
+    // --- Structure ---
+    const chips = el("div", "history-chips");
+    const periods = el("div", "history-periods");
+    const chartBox = el("div", "history-chart");
+    const canvas = document.createElement("canvas");
+    chartBox.appendChild(canvas);
+    const info = el("div", "history-info");
+    info.append(
+      `Historique enregistré depuis le ${new Date(firstMs).toLocaleDateString("fr-FR")}.`,
+      document.createElement("br"),
+      "Le prix reste identique jusqu'au changement suivant (courbe en escalier). Touche ou survole le graphique pour voir un prix à une date précise."
+    );
+    body.replaceChildren(chips, periods, chartBox, info);
+
+    // --- Graphique ---
+    const datasets = fuels.map((fuel) => ({
+      label: fuel.nom,
+      raw: fuel.raw,
+      data: toChartData(fuel.raw, nowMs),
+      parsing: false,
+      stepped: "after",
+      borderColor: fuel.color,
+      borderWidth: 2.5,
+      pointRadius: 0,
+      pointHoverRadius: 0,
+      spanGaps: false,
+      fill: false,
+      backgroundColor: (ctx) => {
+        const area = ctx.chart.chartArea;
+        if (!area) return hexToRgba(fuel.color, 0.1);
+        const gradient = ctx.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+        gradient.addColorStop(0, hexToRgba(fuel.color, 0.28));
+        gradient.addColorStop(1, hexToRgba(fuel.color, 0));
+        return gradient;
+      }
+    }));
+
+    window.Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    window.Chart.defaults.color = "#ccc";
+
+    const chart = new window.Chart(canvas, {
+      type: "line",
+      data: { datasets },
+      plugins: [historyCrosshair],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 800, easing: "easeOutQuart" },
+        interaction: { mode: "stepAt", intersect: false },
+        layout: { padding: { right: 6 } },
+        scales: {
+          x: {
+            type: "linear",
+            grid: { color: "rgba(255, 255, 255, 0.06)" },
+            ticks: {
+              maxRotation: 0,
+              callback: function (value) {
+                return fmtTick(value, this.max - this.min);
+              }
+            },
+            afterBuildTicks: (axis) => {
+              axis.ticks = buildTicks(axis.min, axis.max);
+            }
+          },
+          y: {
+            grid: { color: "rgba(255, 255, 255, 0.08)" },
+            ticks: { maxTicksLimit: 6, callback: (value) => `${Number(value).toFixed(2).replace(".", ",")} €` }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            position: "cursor",
+            backgroundColor: "rgba(20, 20, 20, 0.95)",
+            borderColor: "#00ffcc",
+            borderWidth: 1,
+            titleColor: "#00ffcc",
+            bodyColor: "#fff",
+            padding: 10,
+            cornerRadius: 8,
+            boxPadding: 4,
+            displayColors: true,
+            callbacks: {
+              title: (items) => (items.length ? fmtDateTime(items[0].chart.$cursorX) : ""),
+              label: (item) => {
+                const current = valueAt(item.dataset.raw, item.chart.$cursorX);
+                if (!current) return `${item.dataset.label} : pas de donnée`;
+                if (current.p === null) return [`${item.dataset.label} : indisponible`, `depuis le ${fmtShort(current.t)}`];
+                let line = `${item.dataset.label} : ${fmtPrice(current.p)}`;
+                if (current.prev !== null && current.prev !== current.p) {
+                  line += `  (${fmtDelta(current.p - current.prev)})`;
+                }
+                return [line, `depuis le ${fmtShort(current.t)}`];
+              }
+            }
+          }
+        }
+      }
+    });
+    historyChart = chart;
+
+    // --- Échelles selon la période et les courbes visibles ---
+    function applyScales() {
+      const xMax = nowMs;
+      let xMin = periodDays ? nowMs - periodDays * DAY_MS : firstMs;
+      xMin = Math.max(xMin, firstMs - (xMax - firstMs) * 0.03);
+      if (xMax - xMin < 3600000) xMin = xMax - 3600000;
+
+      let lo = Infinity;
+      let hi = -Infinity;
+      chart.data.datasets.forEach((dataset, i) => {
+        if (!chart.isDatasetVisible(i)) return;
+        const stats = rangeStats(dataset.raw, xMin, xMax);
+        if (stats) {
+          lo = Math.min(lo, stats.min);
+          hi = Math.max(hi, stats.max);
+        }
+      });
+      if (lo === Infinity) {
+        lo = 1;
+        hi = 2;
+      }
+      const span = hi - lo;
+      const step = span > 0.3 ? 0.1 : span > 0.1 ? 0.05 : 0.02;
+      const pad = Math.max(span * 0.1, 0.005);
+
+      // Le dégradé sous la courbe n'est affiché que s'il n'y a qu'une courbe (sinon ça se mélange)
+      const visibleCount = chart.data.datasets.filter((d, i) => chart.isDatasetVisible(i)).length;
+      chart.data.datasets.forEach((dataset) => {
+        dataset.fill = visibleCount === 1;
+      });
+
+      chart.options.scales.x.min = xMin;
+      chart.options.scales.x.max = xMax;
+      chart.options.scales.y.min = Math.max(0, Math.floor((lo - pad) / step + 1e-9) * step);
+      chart.options.scales.y.max = Math.ceil((hi + pad) / step - 1e-9) * step;
+      chart.update();
+      renderChips(xMin, xMax);
+    }
+
+    // --- Résumé par carburant (sert aussi de légende cliquable) ---
+    function renderChips(xMin, xMax) {
+      chips.replaceChildren();
+      fuels.forEach((fuel, i) => {
+        const chip = el("button", "history-chip");
+        chip.type = "button";
+        chip.style.setProperty("--c", fuel.color);
+        if (!chart.isDatasetVisible(i)) chip.classList.add("off");
+
+        const last = fuel.raw[fuel.raw.length - 1];
+        const current = valueAt(fuel.raw, nowMs);
+        chip.appendChild(el("div", "chip-name", fuel.nom));
+
+        const priceLine = el("div", "chip-price", last.p === null ? "Indisponible" : fmtPrice(last.p));
+        if (current && current.p !== null && current.prev !== null && current.prev !== current.p) {
+          const delta = current.p - current.prev;
+          priceLine.appendChild(el("span", `chip-trend ${delta > 0 ? "up" : "down"}`, `${delta > 0 ? "↑" : "↓"} ${fmtDelta(delta)}`));
+        }
+        chip.appendChild(priceLine);
+
+        const stats = rangeStats(fuel.raw, xMin, xMax);
+        if (stats) {
+          chip.appendChild(
+            el("div", "chip-range", stats.min === stats.max ? "prix stable" : `de ${stats.min.toFixed(3).replace(".", ",")} à ${fmtPrice(stats.max)}`)
+          );
+        }
+
+        chip.addEventListener("click", () => {
+          chart.setDatasetVisibility(i, !chart.isDatasetVisible(i));
+          applyScales();
+        });
+        chips.appendChild(chip);
+      });
+    }
+
+    // --- Boutons de période ---
+    HISTORY_PERIODS.forEach((period) => {
+      const button = el("button", period.days === periodDays ? "active" : "", period.label);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        periodDays = period.days;
+        periods.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === button));
+        applyScales();
+      });
+      periods.appendChild(button);
+    });
+
+    // E85 (~0,85 €) et GPLc (~0,90 €) écraseraient l'échelle des autres carburants (~1,70 €) :
+    // on les masque au départ quand il y a au moins deux autres carburants. Un appui sur leur carte les affiche.
+    const others = fuels.filter((f) => f.key !== "e85" && f.key !== "gplc").length;
+    if (others >= 2) {
+      fuels.forEach((fuel, i) => {
+        if (fuel.key === "e85" || fuel.key === "gplc") chart.setDatasetVisibility(i, false);
+      });
+    }
+
+    applyScales();
+  }
+
+  /* ===================================================================
    *  INITIALISATION
    * =================================================================== */
 
   function initApp() {
     registerServiceWorker();
+    ensureHistoryButton();
     createVilleEtStationSelectors();
 
     if (selectedStationId) {
@@ -1145,6 +1737,7 @@
     showFavorites,
     showMap,
     showServices,
-    showHours
+    showHours,
+    showHistory
   });
 })();
