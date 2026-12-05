@@ -1,0 +1,62 @@
+name: Historique des prix
+
+on:
+  # Toutes les 3 heures (heure UTC). GitHub peut avoir quelques minutes de retard.
+  schedule:
+    - cron: "17 */3 * * *"
+  # Bouton "Run workflow" dans l'onglet Actions
+  workflow_dispatch:
+  # Dès que tu modifies la liste des stations
+  push:
+    branches: [main]
+    paths:
+      - stations.js
+      - scripts/maj-historique.js
+
+permissions:
+  contents: write # enregistrer les fichiers historique/*.json
+  pages: write # demander la publication de GitHub Pages
+
+concurrency:
+  group: historique-prix
+  cancel-in-progress: false
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Mettre à jour l'historique
+        run: node scripts/maj-historique.js
+
+      - name: Enregistrer les changements
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historique
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Aucun changement de prix."
+          else
+            git commit -m "Historique des prix"
+            git pull --rebase
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Au cas où GitHub Pages ne se republie pas tout seul après ce commit.
+      # Sans gravité si cette étape échoue.
+      - name: Demander la publication de GitHub Pages
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${{ github.repository }}/pages/builds"
