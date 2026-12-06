@@ -1128,6 +1128,14 @@
     { label: "Tout", days: 0 }
   ];
   const DAY_MS = 86400000;
+  const TOOLTIP_STEP_MS = 10 * 60 * 1000; // l'heure de l'info-bulle avance par pas de 10 minutes
+  const FUEL_SHORT = { gazole: "Gazole", e85: "E85", gplc: "GPLc", e10: "E10", sp98: "SP98", sp95: "SP95" };
+
+  function toList(value) {
+    if (Array.isArray(value)) return value;
+    if (typeof value === "string") return value.split(/[,;]\s*/).filter(Boolean);
+    return [];
+  }
 
   let chartLibPromise = null;
   let historyChart = null;
@@ -1189,18 +1197,21 @@
 
       .history-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
       .history-chip {
-        flex: 1 1 120px; border: 2px solid var(--c); border-radius: 12px;
+        flex: 1 1 105px; border: 2px solid var(--c); border-radius: 12px;
         padding: 6px 10px; background: rgba(255, 255, 255, 0.05); color: #fff;
         cursor: pointer; text-align: left; font: inherit; transition: opacity 0.2s, background 0.2s;
       }
       .history-chip:hover { background: rgba(255, 255, 255, 0.12); }
       .history-chip.off { opacity: 0.4; border-style: dashed; }
       .history-chip .chip-name { font-size: 0.8rem; color: #ccc; }
-      .history-chip .chip-price { font-size: 1.15rem; font-weight: bold; }
-      .history-chip .chip-trend { font-size: 0.8rem; margin-left: 6px; }
+      .history-chip .chip-price { font-size: 1.05rem; font-weight: bold; white-space: nowrap; }
+      .history-chip .chip-trend { font-size: 0.75rem; margin-left: 4px; white-space: nowrap; }
       .history-chip .chip-trend.up { color: #ff7b7b; }
       .history-chip .chip-trend.down { color: #5dffb0; }
       .history-chip .chip-range { font-size: 0.72rem; color: #aaa; margin-top: 2px; }
+      .history-chip.nodata { border-style: dashed; cursor: default; }
+      .history-chip.nodata:hover { background: rgba(255, 255, 255, 0.05); }
+      .history-chip.nodata .chip-price { color: #ff7b7b; }
 
       .history-periods { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
       .history-periods button {
@@ -1300,14 +1311,22 @@
   }
 
   // Min / max du prix sur [from, to] (en comptant le prix déjà en vigueur à "from")
+  // + la date à laquelle chaque extrême a été atteint (pour écrire "de X à Y" dans l'ordre chronologique)
   function rangeStats(points, from, to) {
-    const values = [];
+    const candidates = [];
     const start = valueAt(points, from);
-    if (start && start.p !== null) values.push(start.p);
+    if (start && start.p !== null) candidates.push({ p: start.p, t: from });
     points.forEach((pt) => {
-      if (pt.t >= from && pt.t <= to && pt.p !== null) values.push(pt.p);
+      if (pt.t >= from && pt.t <= to && pt.p !== null) candidates.push({ p: pt.p, t: pt.t });
     });
-    return values.length ? { min: Math.min(...values), max: Math.max(...values) } : null;
+    if (!candidates.length) return null;
+    let min = candidates[0];
+    let max = candidates[0];
+    candidates.forEach((c) => {
+      if (c.p < min.p) min = c;
+      if (c.p > max.p) max = c;
+    });
+    return { min: min.p, max: max.p, tMin: min.t, tMax: max.t };
   }
 
   // Points pour Chart.js : on prolonge chaque palier jusqu'au changement suivant,
@@ -1373,22 +1392,92 @@
       const items = [];
       chart.data.datasets.forEach((dataset, datasetIndex) => {
         if (!chart.isDatasetVisible(datasetIndex)) return;
-        const index = lastIndexAtOrBefore(dataset.data.map((d) => ({ t: d.x })), xValue);
+        const index = lastIndexAtOrBefore(
+          dataset.data.map((d) => ({ t: d.x })),
+          xValue
+        );
         const meta = chart.getDatasetMeta(datasetIndex);
         if (index >= 0 && meta.data[index]) items.push({ element: meta.data[index], datasetIndex, index });
       });
       return items;
     };
 
+    // L'info-bulle s'accroche sur les courbes (hauteur moyenne des points actifs), pas sur la souris
     window.Chart.Tooltip.positioners.cursor = function (elements, eventPosition) {
-      return { x: eventPosition.x, y: eventPosition.y };
+      const ys = elements.map((item) => item.element.y).filter((y) => Number.isFinite(y));
+      const y = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : eventPosition.y;
+      return { x: eventPosition.x, y };
     };
   }
 
-  // Trait vertical + un point sur chaque courbe, à l'endroit du curseur
+  // Quand plusieurs carburants ont EXACTEMENT le même prix, leurs courbes se superposent et
+  // on n'en voit qu'une. On redessine alors ces tronçons en pointillés de couleurs alternées.
+  function drawOverlaps(chart) {
+    const { ctx, chartArea, scales } = chart;
+    const visible = chart.data.datasets.filter((d, i) => chart.isDatasetVisible(i));
+    if (visible.length < 2) return;
+
+    const xMin = scales.x.min;
+    const xMax = scales.x.max;
+    const times = new Set([xMin, xMax]);
+    visible.forEach((dataset) => {
+      dataset.raw.forEach((pt) => {
+        if (pt.t > xMin && pt.t < xMax) times.add(pt.t);
+      });
+    });
+    const sorted = [...times].sort((a, b) => a - b);
+
+    const dash = 7;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+    ctx.clip();
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "butt";
+
+    for (let k = 0; k < sorted.length - 1; k++) {
+      const t0 = sorted[k];
+      const t1 = sorted[k + 1];
+
+      // carburants regroupés par prix identique sur cet intervalle
+      const groups = new Map();
+      visible.forEach((dataset) => {
+        const v = valueAt(dataset.raw, t0);
+        if (!v || v.p === null) return;
+        const key = v.p.toFixed(3);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(dataset);
+      });
+
+      groups.forEach((members, key) => {
+        if (members.length < 2) return;
+        const y = scales.y.getPixelForValue(Number(key));
+        const x0 = scales.x.getPixelForValue(t0);
+        const x1 = scales.x.getPixelForValue(t1);
+        const count = members.length;
+        const period = dash * count;
+
+        members.forEach((dataset, i) => {
+          ctx.beginPath();
+          ctx.setLineDash([dash, dash * (count - 1)]);
+          // phase liée à la position pour que les couleurs s'alternent sans coupure d'un tronçon à l'autre
+          ctx.lineDashOffset = (((x0 - i * dash) % period) + period) % period;
+          ctx.strokeStyle = dataset.borderColor;
+          ctx.moveTo(x0, y);
+          ctx.lineTo(x1, y);
+          ctx.stroke();
+        });
+      });
+    }
+    ctx.restore();
+  }
+
+  // Pointillés alternés + trait vertical + un point sur chaque courbe, à l'endroit du curseur
   const historyCrosshair = {
     id: "historyCrosshair",
     afterDatasetsDraw(chart) {
+      drawOverlaps(chart);
+
       const active = chart.tooltip && chart.tooltip.getActiveElements();
       if (!active || !active.length || chart.$cursorX === undefined) return;
 
@@ -1406,13 +1495,13 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      active.forEach(({ datasetIndex }) => {
+      active.forEach(({ datasetIndex, element }) => {
         const dataset = chart.data.datasets[datasetIndex];
         const current = valueAt(dataset.raw, chart.$cursorX);
-        if (!current || current.p === null) return;
-        const y = scales.y.getPixelForValue(current.p);
+        if (!current || current.p === null || !Number.isFinite(element.y)) return;
+        // hauteur réellement dessinée de la courbe à cet endroit
         ctx.beginPath();
-        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.arc(x, element.y, 5, 0, Math.PI * 2);
         ctx.fillStyle = dataset.borderColor;
         ctx.fill();
         ctx.lineWidth = 2;
@@ -1459,7 +1548,13 @@
       const history = await fetchHistory(stationId);
       if (!document.body.contains(modal)) return;
 
-      if (!history || !history.carburants || !Object.keys(history.carburants).length) {
+      const hasCurves =
+        !!history &&
+        !!history.carburants &&
+        Object.values(history.carburants).some((points) => points.some((pt) => pt[1] !== null));
+      const ruptures = getRuptureAliases(stationId);
+
+      if (!hasCurves && !ruptures.length) {
         showHistoryMessage(
           body,
           "Pas encore d'historique pour cette station",
@@ -1468,9 +1563,11 @@
         return;
       }
 
-      await loadChartLibrary();
-      if (!document.body.contains(modal)) return;
-      renderHistory(body, history);
+      if (hasCurves) {
+        await loadChartLibrary();
+        if (!document.body.contains(modal)) return;
+      }
+      renderHistory(body, history || { carburants: {} }, ruptures);
     } catch (err) {
       console.error("Erreur historique :", err);
       if (document.body.contains(modal)) {
@@ -1479,46 +1576,73 @@
     }
   }
 
-  function renderHistory(body, history) {
-    registerHistoryInteraction();
+  // Carburants actuellement en rupture de stock (données déjà chargées pour la station affichée)
+  function getRuptureAliases(stationId) {
+    if (!currentStationData || String(currentStationData.id) !== String(stationId)) return [];
+    return toList(currentStationData.carburants_rupture_temporaire);
+  }
+
+  function renderHistory(body, history, ruptures) {
     destroyHistoryChart();
 
     const nowMs = Date.now();
 
-    // Une série par carburant présent dans l'historique, dans l'ordre habituel
-    const fuels = [];
+    // Carburants dans l'ordre habituel : avec courbe, ou "Indisponible" sans courbe
+    const fuels = []; // avec courbe
+    const entries = []; // toutes les cartes, dans l'ordre
     Object.entries(CARBURANTS).forEach(([champ, info]) => {
       const key = champ.replace("_prix", "");
       const points = history.carburants[key];
-      if (!points || !points.length) return;
-      fuels.push({
-        key,
-        nom: info.nom,
-        color: info.couleur,
-        raw: points.map(([t, p]) => ({ t: t * 1000, p }))
-      });
-    });
+      const hasPrice = !!points && points.some((pt) => pt[1] !== null);
+      const inRupture = ruptures.includes(info.alias);
 
-    const firstMs = Math.min(...fuels.map((f) => f.raw[0].t));
-    let periodDays = 30;
+      if (hasPrice) {
+        const fuel = {
+          key,
+          nom: info.nom,
+          court: FUEL_SHORT[key] || info.nom,
+          color: info.couleur,
+          inRupture,
+          raw: points.map(([t, p]) => ({ t: t * 1000, p }))
+        };
+        fuels.push(fuel);
+        entries.push(fuel);
+      } else if (inRupture) {
+        entries.push({ key, nom: info.nom, color: info.couleur, noCurve: true });
+      }
+    });
 
     // --- Structure ---
     const chips = el("div", "history-chips");
     const periods = el("div", "history-periods");
     const chartBox = el("div", "history-chart");
+    const info = el("div", "history-info");
+
+    if (!fuels.length) {
+      // Aucun prix enregistré : seulement les cartes "Indisponible"
+      entries.forEach((entry) => chips.appendChild(buildUnavailableChip(entry)));
+      info.append("Ces carburants sont en rupture de stock : aucun prix à tracer pour le moment.");
+      body.replaceChildren(chips, info);
+      return;
+    }
+
+    registerHistoryInteraction();
+
     const canvas = document.createElement("canvas");
     chartBox.appendChild(canvas);
-    const info = el("div", "history-info");
+    const firstMs = Math.min(...fuels.map((f) => f.raw[0].t));
+    let periodDays = 30;
+
     info.append(
       `Historique enregistré depuis le ${new Date(firstMs).toLocaleDateString("fr-FR")}.`,
       document.createElement("br"),
-      "Le prix reste identique jusqu'au changement suivant (courbe en escalier). Touche ou survole le graphique pour voir un prix à une date précise."
+      "Le prix reste identique jusqu'au changement suivant (courbe en escalier). Touche ou survole le graphique pour voir un prix à une date précise. Quand deux carburants ont le même prix, leurs courbes se superposent en pointillés de couleurs alternées."
     );
     body.replaceChildren(chips, periods, chartBox, info);
 
     // --- Graphique ---
     const datasets = fuels.map((fuel) => ({
-      label: fuel.nom,
+      label: fuel.court,
       raw: fuel.raw,
       data: toChartData(fuel.raw, nowMs),
       parsing: false,
@@ -1575,26 +1699,30 @@
           legend: { display: false },
           tooltip: {
             position: "cursor",
+            animation: { duration: 80 },
             backgroundColor: "rgba(20, 20, 20, 0.95)",
             borderColor: "#00ffcc",
             borderWidth: 1,
             titleColor: "#00ffcc",
             bodyColor: "#fff",
-            padding: 10,
+            padding: 8,
             cornerRadius: 8,
-            boxPadding: 4,
+            boxPadding: 3,
             displayColors: true,
             callbacks: {
-              title: (items) => (items.length ? fmtDateTime(items[0].chart.$cursorX) : ""),
+              // date arrondie à 10 minutes
+              title: (items) =>
+                items.length ? fmtDateTime(Math.round(items[0].chart.$cursorX / TOOLTIP_STEP_MS) * TOOLTIP_STEP_MS) : "",
+              // une seule ligne courte par carburant
               label: (item) => {
                 const current = valueAt(item.dataset.raw, item.chart.$cursorX);
-                if (!current) return `${item.dataset.label} : pas de donnée`;
-                if (current.p === null) return [`${item.dataset.label} : indisponible`, `depuis le ${fmtShort(current.t)}`];
+                if (!current) return `${item.dataset.label} : -`;
+                if (current.p === null) return `${item.dataset.label} : indisponible`;
                 let line = `${item.dataset.label} : ${fmtPrice(current.p)}`;
                 if (current.prev !== null && current.prev !== current.p) {
-                  line += `  (${fmtDelta(current.p - current.prev)})`;
+                  line += ` (${fmtDelta(current.p - current.prev)})`;
                 }
-                return [line, `depuis le ${fmtShort(current.t)}`];
+                return line;
               }
             }
           }
@@ -1603,11 +1731,15 @@
     });
     historyChart = chart;
 
-    // --- Échelles selon la période et les courbes visibles ---
+    // --- Échelles selon la période et les courbes VISIBLES ---
     function applyScales() {
+      const visible = fuels.filter((f, i) => chart.isDatasetVisible(i));
+      // le début du graphique suit les courbes affichées (un carburant masqué ne fixe plus l'échelle des dates)
+      const startMs = visible.length ? Math.min(...visible.map((f) => f.raw[0].t)) : firstMs;
+
       const xMax = nowMs;
-      let xMin = periodDays ? nowMs - periodDays * DAY_MS : firstMs;
-      xMin = Math.max(xMin, firstMs - (xMax - firstMs) * 0.03);
+      let xMin = periodDays ? nowMs - periodDays * DAY_MS : startMs;
+      xMin = Math.max(xMin, startMs - (xMax - startMs) * 0.03);
       if (xMax - xMin < 3600000) xMin = xMax - 3600000;
 
       let lo = Infinity;
@@ -1629,9 +1761,8 @@
       const pad = Math.max(span * 0.1, 0.005);
 
       // Le dégradé sous la courbe n'est affiché que s'il n'y a qu'une courbe (sinon ça se mélange)
-      const visibleCount = chart.data.datasets.filter((d, i) => chart.isDatasetVisible(i)).length;
       chart.data.datasets.forEach((dataset) => {
-        dataset.fill = visibleCount === 1;
+        dataset.fill = visible.length === 1;
       });
 
       chart.options.scales.x.min = xMin;
@@ -1642,35 +1773,46 @@
       renderChips(xMin, xMax);
     }
 
-    // --- Résumé par carburant (sert aussi de légende cliquable) ---
+    // --- Cartes par carburant (résumé + légende cliquable) ---
     function renderChips(xMin, xMax) {
       chips.replaceChildren();
-      fuels.forEach((fuel, i) => {
+      entries.forEach((entry) => {
+        if (entry.noCurve) {
+          chips.appendChild(buildUnavailableChip(entry));
+          return;
+        }
+
+        const index = fuels.indexOf(entry);
         const chip = el("button", "history-chip");
         chip.type = "button";
-        chip.style.setProperty("--c", fuel.color);
-        if (!chart.isDatasetVisible(i)) chip.classList.add("off");
+        chip.style.setProperty("--c", entry.color);
+        if (!chart.isDatasetVisible(index)) chip.classList.add("off");
 
-        const last = fuel.raw[fuel.raw.length - 1];
-        const current = valueAt(fuel.raw, nowMs);
-        chip.appendChild(el("div", "chip-name", fuel.nom));
+        const last = entry.raw[entry.raw.length - 1];
+        const current = valueAt(entry.raw, nowMs);
+        chip.appendChild(el("div", "chip-name", entry.nom));
 
-        const priceLine = el("div", "chip-price", last.p === null ? "Indisponible" : fmtPrice(last.p));
-        if (current && current.p !== null && current.prev !== null && current.prev !== current.p) {
+        const unavailable = last.p === null || entry.inRupture;
+        const priceLine = el("div", "chip-price", unavailable ? "Indisponible" : fmtPrice(last.p));
+        if (!unavailable && current && current.p !== null && current.prev !== null && current.prev !== current.p) {
           const delta = current.p - current.prev;
           priceLine.appendChild(el("span", `chip-trend ${delta > 0 ? "up" : "down"}`, `${delta > 0 ? "↑" : "↓"} ${fmtDelta(delta)}`));
         }
         chip.appendChild(priceLine);
 
-        const stats = rangeStats(fuel.raw, xMin, xMax);
+        const stats = rangeStats(entry.raw, xMin, xMax);
         if (stats) {
-          chip.appendChild(
-            el("div", "chip-range", stats.min === stats.max ? "prix stable" : `de ${stats.min.toFixed(3).replace(".", ",")} à ${fmtPrice(stats.max)}`)
-          );
+          const num = (v) => v.toFixed(3).replace(".", ",");
+          let text = "prix stable";
+          if (stats.min !== stats.max) {
+            // dans l'ordre chronologique : "de 2,040 à 2,024" pour une baisse
+            text = stats.tMin <= stats.tMax ? `de ${num(stats.min)} à ${fmtPrice(stats.max)}` : `de ${num(stats.max)} à ${fmtPrice(stats.min)}`;
+          }
+          chip.appendChild(el("div", "chip-range", text));
         }
 
         chip.addEventListener("click", () => {
-          chart.setDatasetVisibility(i, !chart.isDatasetVisible(i));
+          chart.setDatasetVisibility(index, !chart.isDatasetVisible(index));
           applyScales();
         });
         chips.appendChild(chip);
@@ -1699,6 +1841,16 @@
     }
 
     applyScales();
+  }
+
+  // Carte d'un carburant en rupture de stock : pas de courbe, juste "Indisponible"
+  function buildUnavailableChip(entry) {
+    const chip = el("div", "history-chip nodata");
+    chip.style.setProperty("--c", entry.color);
+    chip.appendChild(el("div", "chip-name", entry.nom));
+    chip.appendChild(el("div", "chip-price", "Indisponible"));
+    chip.appendChild(el("div", "chip-range", "rupture de stock"));
+    return chip;
   }
 
   /* ===================================================================

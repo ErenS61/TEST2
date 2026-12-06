@@ -102,11 +102,12 @@ function toSeconds(iso) {
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : NaN;
 }
 
-// Date d'un nouveau point : la mise à jour déclarée par la station, sans dépasser
-// "maintenant" et toujours après le point précédent.
+// Date d'un nouveau point : la mise à jour déclarée par la station, sans dépasser "maintenant".
+// Si cette date n'est pas postérieure au point précédent (ex. un carburant revient après une
+// rupture sans que la station ait changé sa date de mise à jour), on prend l'heure de détection.
 function pointTime(majSec, lastTs, nowSec) {
   let t = Number.isFinite(majSec) ? Math.min(majSec, nowSec) : nowSec;
-  if (lastTs !== undefined && t <= lastTs) t = lastTs + 1;
+  if (lastTs !== undefined && t <= lastTs) t = Math.max(nowSec, lastTs + 1);
   return t;
 }
 
