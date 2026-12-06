@@ -1646,7 +1646,9 @@
       raw: fuel.raw,
       data: toChartData(fuel.raw, nowMs),
       parsing: false,
-      stepped: "after",
+      // "before" = le prix reste celui du point précédent jusqu'au changement suivant
+      // (dans Chart.js, "after" dessinerait le NOUVEAU prix trop tôt)
+      stepped: "before",
       borderColor: fuel.color,
       borderWidth: 2.5,
       pointRadius: 0,
