@@ -134,6 +134,30 @@
     return entries;
   }
 
+  // Message "Chargement…" dont les trois points sautent de haut en bas, l'un après l'autre
+  function buildLoading(text, className) {
+    if (!$("loading-styles")) {
+      const style = document.createElement("style");
+      style.id = "loading-styles";
+      style.textContent = `
+        .loading-dots span { display: inline-block; animation: loadingDotJump 1.2s infinite ease-in-out; }
+        .loading-dots span:nth-child(2) { animation-delay: 0.15s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes loadingDotJump {
+          0%, 60%, 100% { transform: translateY(0); }
+          30% { transform: translateY(-0.5em); }
+        }
+        @media (prefers-reduced-motion: reduce) { .loading-dots span { animation: none; } }
+      `;
+      document.head.appendChild(style);
+    }
+    const box = el("div", className, text);
+    const dots = el("span", "loading-dots");
+    for (let i = 0; i < 3; i++) dots.appendChild(el("span", null, "."));
+    box.appendChild(dots);
+    return box;
+  }
+
   function showSystemMessage(message, isError = false) {
     const msg = document.createElement("div");
     msg.className = "system-message";
@@ -395,7 +419,7 @@
 
     const container = $("carburantContainer");
     if (!silent && container) {
-      container.replaceChildren(el("div", "maj", "Chargement des prix…"));
+      container.replaceChildren(buildLoading("Chargement des prix", "maj"));
     }
 
     abortCurrentLoad();
@@ -1297,17 +1321,19 @@
   }
 
   // Valeur en vigueur à l'instant x : { p, t, prev } ou null si avant le premier point
+  // prev = dernier prix DIFFÉRENT du prix en vigueur (c'est de lui que vient la variation affichée)
   function valueAt(points, x) {
     const i = lastIndexAtOrBefore(points, x);
     if (i < 0) return null;
+    const current = points[i].p;
     let prev = null;
     for (let j = i - 1; j >= 0; j--) {
-      if (points[j].p !== null) {
+      if (points[j].p !== null && points[j].p !== current) {
         prev = points[j].p;
         break;
       }
     }
-    return { p: points[i].p, t: points[i].t, prev };
+    return { p: current, t: points[i].t, prev };
   }
 
   // Min / max du prix sur [from, to] (en comptant le prix déjà en vigueur à "from")
@@ -1541,7 +1567,7 @@
     const { modal, content } = createModal("history", `📈 Historique - ${found ? found.station.nom : ""}`, destroyHistoryChart);
 
     const body = el("div");
-    body.appendChild(el("div", "history-info", "Chargement…"));
+    body.appendChild(buildLoading("Chargement", "history-info"));
     content.appendChild(body);
 
     try {
@@ -1802,16 +1828,17 @@
         }
         chip.appendChild(priceLine);
 
-        const stats = rangeStats(entry.raw, xMin, xMax);
-        if (stats) {
-          const num = (v) => v.toFixed(3).replace(".", ",");
-          let text = "prix stable";
-          if (stats.min !== stats.max) {
-            // dans l'ordre chronologique : "de 2,040 à 2,024" pour une baisse
-            text = stats.tMin <= stats.tMax ? `de ${num(stats.min)} à ${fmtPrice(stats.max)}` : `de ${num(stats.max)} à ${fmtPrice(stats.min)}`;
-          }
-          chip.appendChild(el("div", "chip-range", text));
+        // Même source que la flèche : le dernier changement de prix (ancien prix -> prix actuel)
+        let text;
+        if (unavailable) {
+          const lastPrice = [...entry.raw].reverse().find((pt) => pt.p !== null);
+          text = lastPrice ? `dernier prix : ${fmtPrice(lastPrice.p)}` : "";
+        } else if (current && current.prev !== null) {
+          text = `de ${current.prev.toFixed(3).replace(".", ",")} à ${fmtPrice(current.p)}`;
+        } else {
+          text = "prix stable";
         }
+        if (text) chip.appendChild(el("div", "chip-range", text));
 
         chip.addEventListener("click", () => {
           chart.setDatasetVisibility(index, !chart.isDatasetVisible(index));
