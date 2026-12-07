@@ -1,9 +1,9 @@
 name: Historique des prix
 
 on:
-  # Toutes les 3 heures (heure UTC). GitHub peut avoir quelques minutes de retard.
+  # Toutes les heures, à la 17e minute (heure UTC). GitHub peut avoir quelques minutes de retard.
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 * * * *"
   # Bouton "Run workflow" dans l'onglet Actions
   workflow_dispatch:
   # Dès que tu modifies la liste des stations
