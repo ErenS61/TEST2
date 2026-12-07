@@ -1,9 +1,9 @@
 name: Historique des prix
 
 on:
-  # Toutes les 3 heures (heure UTC). GitHub peut avoir quelques minutes de retard.
+  # Toutes les heures, à la 17e minute (heure UTC). GitHub peut avoir quelques minutes de retard.
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 * * * *"
   # Bouton "Run workflow" dans l'onglet Actions
   workflow_dispatch:
   # Dès que tu modifies la liste des stations
@@ -26,12 +26,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Installer Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Mettre à jour l'historique
         run: node scripts/maj-historique.js
