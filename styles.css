@@ -1232,3 +1232,278 @@ h1 {
 .floating-buttons button.main-button:hover {
   animation: none;
 }
+
+/* ==========================================================================
+   CARTE : couleur des icônes des stations + légende
+   Vert = Gazole et SP95-E10 disponibles
+   Orange = un des deux carburants en rupture
+   Rouge = les deux carburants en rupture
+   Pour changer une couleur, il suffit de modifier la variable ci-dessous
+   (elle s'applique à l'icône sur la carte ET à la légende).
+   ========================================================================== */
+:root {
+  --map-status-ok: #00ffcc;
+  --map-status-partial: #ffb347;
+  --map-status-out: #ff7b7b;
+}
+
+.station-marker {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.station-marker i {
+  color: #1a1a1a;
+  font-size: 12px;
+}
+
+.station-marker.status-ok { background-color: var(--map-status-ok); }
+.station-marker.status-partial { background-color: var(--map-status-partial); }
+.station-marker.status-out { background-color: var(--map-status-out); }
+
+/* Légende en haut à droite de la carte */
+.map-legend {
+  background: rgba(26, 26, 26, 0.92);
+  color: #fff;
+  border: 1px solid #0080ff;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+}
+
+.map-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.map-legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  flex-shrink: 0;
+}
+
+.map-legend-dot.status-ok { background: var(--map-status-ok); }
+.map-legend-dot.status-partial { background: var(--map-status-partial); }
+.map-legend-dot.status-out { background: var(--map-status-out); }
+
+/* ==========================================================================
+   MESSAGE DE CHARGEMENT : trois points qui sautent l'un après l'autre
+   ========================================================================== */
+.loading-dots span {
+  display: inline-block;
+  animation: loadingDotJump 1.2s infinite ease-in-out;
+}
+.loading-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.loading-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes loadingDotJump {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-0.5em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots span {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   HISTORIQUE DES PRIX (bouton, fenêtre, cartes carburant, périodes, graphique)
+   ========================================================================== */
+.floating-buttons button.history-button {
+  background-color: rgba(0, 200, 120, 0.5) !important;
+}
+.floating-buttons button.history-button:hover {
+  background-color: rgba(0, 200, 120, 0.8) !important;
+}
+
+.history-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.8);
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.history-content {
+  background: linear-gradient(160deg, #222, #333);
+  border: 2px solid #00ffcc;
+  border-radius: 15px;
+  padding: 1.2rem;
+  width: 95vw;
+  max-width: 760px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 0 20px #00ffcc66;
+  margin: auto;
+  box-sizing: border-box;
+  animation: fadeInScale 0.3s ease-out forwards;
+  color: #fff;
+}
+.history-content h2 {
+  color: #00ffcc;
+  margin: 0 0 1rem;
+  text-align: center;
+  font-size: 1.3rem;
+  padding: 0 30px;
+}
+.close-history {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #aaa;
+  font-size: 1.8rem;
+  cursor: pointer;
+  transition: color 0.2s;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.close-history:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.history-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.history-chip {
+  flex: 1 1 105px;
+  border: 2px solid var(--c);
+  border-radius: 12px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition:
+    opacity 0.2s,
+    background 0.2s;
+}
+.history-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.history-chip.off {
+  opacity: 0.4;
+  border-style: dashed;
+}
+.history-chip .chip-name {
+  font-size: 0.8rem;
+  color: #ccc;
+}
+.history-chip .chip-price {
+  font-size: 1.05rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.history-chip .chip-trend {
+  font-size: 0.75rem;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.history-chip .chip-trend.up {
+  color: #ff7b7b;
+}
+.history-chip .chip-trend.down {
+  color: #5dffb0;
+}
+.history-chip .chip-range {
+  font-size: 0.72rem;
+  color: #aaa;
+  margin-top: 2px;
+}
+.history-chip.nodata {
+  border-style: dashed;
+  cursor: default;
+}
+.history-chip.nodata:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.history-chip.nodata .chip-price {
+  color: #ff7b7b;
+}
+
+.history-periods {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.history-periods button {
+  border: 1px solid #00ffcc;
+  background: transparent;
+  color: #00ffcc;
+  border-radius: 999px;
+  padding: 5px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.history-periods button.active {
+  background: #00ffcc;
+  color: #1a1a1a;
+  font-weight: bold;
+}
+
+.history-chart {
+  position: relative;
+  height: 320px;
+}
+.history-info {
+  color: #aaa;
+  font-size: 0.78rem;
+  margin-top: 10px;
+  text-align: center;
+  line-height: 1.4;
+}
+.history-empty {
+  text-align: center;
+  padding: 1.5rem 0.5rem;
+  color: #ddd;
+  line-height: 1.5;
+}
+@media (max-width: 480px) {
+  .history-chart {
+    height: 260px;
+  }
+  .history-content {
+    padding: 1rem 0.8rem;
+  }
+}

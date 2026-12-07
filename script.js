@@ -136,21 +136,6 @@
 
   // Message "Chargement…" dont les trois points sautent de haut en bas, l'un après l'autre
   function buildLoading(text, className) {
-    if (!$("loading-styles")) {
-      const style = document.createElement("style");
-      style.id = "loading-styles";
-      style.textContent = `
-        .loading-dots span { display: inline-block; animation: loadingDotJump 1.2s infinite ease-in-out; }
-        .loading-dots span:nth-child(2) { animation-delay: 0.15s; }
-        .loading-dots span:nth-child(3) { animation-delay: 0.3s; }
-        @keyframes loadingDotJump {
-          0%, 60%, 100% { transform: translateY(0); }
-          30% { transform: translateY(-0.5em); }
-        }
-        @media (prefers-reduced-motion: reduce) { .loading-dots span { animation: none; } }
-      `;
-      document.head.appendChild(style);
-    }
     const box = el("div", className, text);
     const dots = el("span", "loading-dots");
     for (let i = 0; i < 3; i++) dots.appendChild(el("span", null, "."));
@@ -666,11 +651,11 @@
   const MAP_FIELDS =
     "id,geom,adresse,ville,gazole_prix,e10_prix,carburants_indisponibles,carburants_rupture_temporaire";
 
-  // Couleurs des marqueurs (identiques dans la légende)
+  // Statuts des marqueurs de la carte (les couleurs sont dans styles.css, identiques dans la légende)
   const MAP_STATUS = {
-    ok: { color: "#00ffcc", label: "Gazole et SP95-E10 disponibles" },
-    partial: { color: "#ffb347", label: "Un des deux carburants en rupture" },
-    out: { color: "#ff7b7b", label: "Gazole et SP95-E10 en rupture" }
+    ok: { cssClass: "status-ok", label: "Gazole et SP95-E10 disponibles" },
+    partial: { cssClass: "status-partial", label: "Un des deux carburants en rupture" },
+    out: { cssClass: "status-out", label: "Gazole et SP95-E10 en rupture" }
   };
 
   // Un carburant est disponible s'il a un prix et n'est ni en rupture ni indisponible
@@ -803,15 +788,9 @@
     const legend = L.control({ position: "topright" });
     legend.onAdd = function () {
       const box = L.DomUtil.create("div", "map-legend");
-      box.style.cssText =
-        "background:rgba(26,26,26,0.92);color:#fff;border:1px solid #0080ff;border-radius:8px;" +
-        "padding:6px 9px;font-size:12px;line-height:1.5;box-shadow:0 0 8px rgba(0,0,0,0.5);";
-      Object.values(MAP_STATUS).forEach(({ color, label }) => {
-        const row = el("div");
-        row.style.cssText = "display:flex;align-items:center;gap:6px;white-space:nowrap;";
-        const dot = el("span");
-        dot.style.cssText = `display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid #fff;background:${color};flex-shrink:0;`;
-        row.append(dot, label);
+      Object.values(MAP_STATUS).forEach(({ cssClass, label }) => {
+        const row = el("div", "map-legend-row");
+        row.append(el("span", `map-legend-dot ${cssClass}`), label);
         box.appendChild(row);
       });
       L.DomEvent.disableClickPropagation(box);
@@ -834,9 +813,7 @@
       const status = getStationStatus(record);
       const customIcon = L.divIcon({
         className: "custom-map-marker",
-        html: `<div style="background-color:${status.color}; width:24px; height:24px; border-radius:50%; border:2px solid white; display:flex; align-items:center; justify-content:center; box-shadow:0 0 10px rgba(0,0,0,0.5)">
-                 <i class="fa-solid fa-gas-pump" style="color:#1a1a1a; font-size:12px"></i>
-               </div>`,
+        html: `<div class="station-marker ${status.cssClass}"><i class="fa-solid fa-gas-pump"></i></div>`,
         iconSize: [24, 24],
         iconAnchor: [12, 12]
       });
@@ -1188,77 +1165,12 @@
     }
   }
 
-  // Style de la fenêtre d'historique (injecté ici pour ne pas toucher à styles.css)
-  function injectHistoryStyles() {
-    if ($("history-styles")) return;
-    const style = document.createElement("style");
-    style.id = "history-styles";
-    style.textContent = `
-      .floating-buttons button.history-button { background-color: rgba(0, 200, 120, 0.5) !important; }
-      .floating-buttons button.history-button:hover { background-color: rgba(0, 200, 120, 0.8) !important; }
-
-      .history-modal {
-        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-        background-color: rgba(0, 0, 0, 0.8); z-index: 10000;
-        display: flex; justify-content: center; align-items: center;
-        padding: 20px; box-sizing: border-box;
-      }
-      .history-content {
-        background: linear-gradient(160deg, #222, #333);
-        border: 2px solid #00ffcc; border-radius: 15px; padding: 1.2rem;
-        width: 95vw; max-width: 760px; max-height: 90vh; overflow-y: auto;
-        box-shadow: 0 0 20px #00ffcc66; margin: auto; box-sizing: border-box;
-        animation: fadeInScale 0.3s ease-out forwards; color: #fff;
-      }
-      .history-content h2 { color: #00ffcc; margin: 0 0 1rem; text-align: center; font-size: 1.3rem; padding: 0 30px; }
-      .close-history {
-        position: absolute; top: 10px; right: 10px; background: none; border: none;
-        color: #aaa; font-size: 1.8rem; cursor: pointer; transition: color 0.2s;
-        width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
-        border-radius: 50%;
-      }
-      .close-history:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
-
-      .history-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-      .history-chip {
-        flex: 1 1 105px; border: 2px solid var(--c); border-radius: 12px;
-        padding: 6px 10px; background: rgba(255, 255, 255, 0.05); color: #fff;
-        cursor: pointer; text-align: left; font: inherit; transition: opacity 0.2s, background 0.2s;
-      }
-      .history-chip:hover { background: rgba(255, 255, 255, 0.12); }
-      .history-chip.off { opacity: 0.4; border-style: dashed; }
-      .history-chip .chip-name { font-size: 0.8rem; color: #ccc; }
-      .history-chip .chip-price { font-size: 1.05rem; font-weight: bold; white-space: nowrap; }
-      .history-chip .chip-trend { font-size: 0.75rem; margin-left: 4px; white-space: nowrap; }
-      .history-chip .chip-trend.up { color: #ff7b7b; }
-      .history-chip .chip-trend.down { color: #5dffb0; }
-      .history-chip .chip-range { font-size: 0.72rem; color: #aaa; margin-top: 2px; }
-      .history-chip.nodata { border-style: dashed; cursor: default; }
-      .history-chip.nodata:hover { background: rgba(255, 255, 255, 0.05); }
-      .history-chip.nodata .chip-price { color: #ff7b7b; }
-
-      .history-periods { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
-      .history-periods button {
-        border: 1px solid #00ffcc; background: transparent; color: #00ffcc; border-radius: 999px;
-        padding: 5px 14px; cursor: pointer; font: inherit; font-size: 0.9rem; transition: all 0.2s;
-      }
-      .history-periods button.active { background: #00ffcc; color: #1a1a1a; font-weight: bold; }
-
-      .history-chart { position: relative; height: 320px; }
-      .history-info { color: #aaa; font-size: 0.78rem; margin-top: 10px; text-align: center; line-height: 1.4; }
-      .history-empty { text-align: center; padding: 1.5rem 0.5rem; color: #ddd; line-height: 1.5; }
-      @media (max-width: 480px) { .history-chart { height: 260px; } .history-content { padding: 1rem 0.8rem; } }
-    `;
-    document.head.appendChild(style);
-  }
-
   // Ajoute le bouton "Historique" aux boutons flottants (copie du bouton Horaires)
   function ensureHistoryButton() {
     if ($("historyButton")) return;
     const model = $("hoursButton");
     if (!model || !model.parentNode) return;
 
-    injectHistoryStyles();
     const button = model.cloneNode(false);
     button.id = "historyButton";
     button.removeAttribute("onclick");
@@ -1560,8 +1472,6 @@
       showSystemMessage("Sélectionne d'abord une station", true);
       return;
     }
-    injectHistoryStyles();
-
     const stationId = selectedStationId;
     const found = findStation(stationId);
     const { modal, content } = createModal("history", `📈 Historique - ${found ? found.station.nom : ""}`, destroyHistoryChart);
