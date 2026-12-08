@@ -1,12 +1,6 @@
 name: Historique des prix
 
 on:
-  # Toutes les 30 minutes, aux minutes 7 et 37 de chaque heure.
-  # L'heure du cron est TOUJOURS en UTC (France : +1 h en hiver, +2 h en été), quel que soit
-  # l'appareil utilisé. GitHub ne garantit pas l'horaire : un passage peut être retardé, voire
-  # sauté, surtout autour de l'heure pile (d'où les minutes 7 et 37 plutôt que 0 et 30).
-  schedule:
-    - cron: "7,37 * * * *"
   # Bouton "Run workflow" dans l'onglet Actions
   workflow_dispatch:
   # Dès que tu modifies la liste des stations
