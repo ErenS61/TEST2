@@ -50,7 +50,7 @@ jobs:
               git commit -m "Historique des prix"
               echo "prices=true" >> "$GITHUB_OUTPUT"
             else
-              git commit -m "Vérification des prix : aucun changement [skip ci]"
+              git commit -m "Vérification des prix : aucun changement"
               echo "prices=false" >> "$GITHUB_OUTPUT"
             fi
             git pull --rebase
