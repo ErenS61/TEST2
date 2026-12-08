@@ -78,5 +78,14 @@ const stationsParVille = {
   "Cernay": [
     { id: "68703001", nom: "E.Leclerc Cernay", logo: "Logo/E.Leclerc.png" },
     { id: "68701001", nom: "TotalEnergies - Garage Courtois", logo: "Logo/TotalEnergies.png" }
-  ]
+  ],
+  "Vieux-Thann": [
+    { id: "68800002", nom: "Intermaché Vieux-Thann", logo: "Logo/Intermarché.png" }
+  ],
+  "Thann": [
+    { id: "68880001", nom: "Match Thann", logo: "Logo/Inconnu.png" }
+  ],
+  "Bitschwiller-lès-Thann": [
+    { id: "68620001", nom: "Super U Bitschwiller-lès-Thann", logo: "Logo/Super U.png" },
+  ],
 };
