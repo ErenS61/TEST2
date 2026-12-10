@@ -411,6 +411,9 @@
     const controller = new AbortController();
     loadController = controller;
 
+    // Historique (pour les flèches de variation) : chargé en parallèle, sans bloquer si absent
+    const historyPromise = fetchHistory(stationId).catch(() => null);
+
     const params = new URLSearchParams({
       select: STATION_FIELDS.join(", "),
       limit: "1",
@@ -440,9 +443,12 @@
         return false;
       }
 
+      const history = await historyPromise;
+      if (stationId !== selectedStationId) return false;
+
       currentStationData = { ...record, nom: nomStation };
       lastLoadTime = Date.now();
-      renderStation(record);
+      renderStation(record, history);
       return true;
     } catch (err) {
       if (err.name === "AbortError") return false;
@@ -462,7 +468,7 @@
     }
   }
 
-  function renderStation(record) {
+  function renderStation(record, history) {
     // Boutons : favori / services / horaires
     const favButton = $("favoriteButton");
     if (favButton) {
@@ -488,12 +494,12 @@
       );
     }
 
-    renderFuels(record);
+    renderFuels(record, history);
   }
 
   // Construit toutes les cartes puis remplace d'un coup le contenu :
   // plus d'accumulation de cartes en cas de rafraîchissement.
-  function renderFuels(record) {
+  function renderFuels(record, history) {
     const container = $("carburantContainer");
     if (!container) return;
 
@@ -533,11 +539,13 @@
       fuelIcon.style.color = couleur;
       fuelIcon.style.marginRight = "0.5rem";
       type.append(fuelIcon, nom);
-      card.append(
-        type,
-        el("div", "prix", prix ? `${Number(prix).toFixed(3)} €` : "N/A"),
-        el("div", "maj", `Dernière MàJ : ${majFormatted}`)
-      );
+      const trendLine = prix
+        ? buildTrendLine(priceTrend(history && history.carburants && history.carburants[champ.replace("_prix", "")], Number(prix)))
+        : null;
+
+      card.append(type, el("div", "prix", prix ? `${Number(prix).toFixed(3)} €` : "N/A"));
+      if (trendLine) card.appendChild(trendLine);
+      card.appendChild(el("div", "maj", `Dernière MàJ : ${majFormatted}`));
       fragment.appendChild(card);
     }
 
@@ -1204,6 +1212,10 @@
     });
   }
 
+  function fmtDay(ms) {
+    return new Date(ms).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  }
+
   function fmtShort(ms) {
     return new Date(ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
@@ -1233,19 +1245,67 @@
   }
 
   // Valeur en vigueur à l'instant x : { p, t, prev } ou null si avant le premier point
-  // prev = dernier prix DIFFÉRENT du prix en vigueur (c'est de lui que vient la variation affichée)
+  //  - prev = dernier prix DIFFÉRENT du prix en vigueur (c'est de lui que vient la variation affichée)
+  //  - t    = date à laquelle le prix en vigueur a commencé (les trous de rupture ne comptent pas)
   function valueAt(points, x) {
     const i = lastIndexAtOrBefore(points, x);
     if (i < 0) return null;
     const current = points[i].p;
     let prev = null;
-    for (let j = i - 1; j >= 0; j--) {
-      if (points[j].p !== null && points[j].p !== current) {
-        prev = points[j].p;
-        break;
+    let since = points[i].t;
+
+    if (current !== null) {
+      let j = i - 1;
+      while (j >= 0 && (points[j].p === current || points[j].p === null)) {
+        if (points[j].p === current) since = points[j].t;
+        j--;
+      }
+      if (j >= 0) prev = points[j].p;
+    } else {
+      for (let j = i - 1; j >= 0; j--) {
+        if (points[j].p !== null) {
+          prev = points[j].p;
+          break;
+        }
       }
     }
-    return { p: current, t: points[i].t, prev };
+    return { p: current, t: since, prev };
+  }
+
+  // Variation d'un carburant pour les détails d'une station : { delta } ou null si on ne sait pas.
+  // On part du prix actuel (API) ; s'il diffère du dernier prix enregistré par le robot, la variation est
+  // calculée par rapport à lui ; sinon par rapport au dernier prix différent de l'historique.
+  function priceTrend(points, livePrice) {
+    if (!points || !points.length || typeof livePrice !== "number") return null;
+    const round = (v) => Math.round(v * 1000) / 1000;
+    const live = round(livePrice);
+
+    let i = points.length - 1;
+    while (i >= 0 && points[i][1] === null) i--;
+    if (i < 0) return null;
+
+    if (points[i][1] !== live) return { delta: round(live - points[i][1]) };
+    for (let j = i - 1; j >= 0; j--) {
+      if (points[j][1] !== null && points[j][1] !== live) return { delta: round(live - points[j][1]) };
+    }
+    return { delta: 0 };
+  }
+
+  // Ligne de variation sous le prix : flèche verte (baisse), rouge (hausse) ou balance (stable)
+  function buildTrendLine(trend) {
+    if (!trend) return null;
+    const line = el("div", "variation-prix");
+    if (trend.delta > 0) {
+      line.classList.add("up");
+      line.append(icon("fa-solid fa-circle-arrow-up"), fmtDelta(trend.delta));
+    } else if (trend.delta < 0) {
+      line.classList.add("down");
+      line.append(icon("fa-solid fa-circle-arrow-down"), fmtDelta(trend.delta));
+    } else {
+      line.classList.add("stable");
+      line.append(icon("fa-solid fa-scale-balanced"), "stable");
+    }
+    return line;
   }
 
   // Min / max du prix sur [from, to] (en comptant le prix déjà en vigueur à "from")
@@ -1749,6 +1809,11 @@
           text = "prix stable";
         }
         if (text) chip.appendChild(el("div", "chip-range", text));
+
+        // date à laquelle le prix actuel est entré en vigueur (dernier changement)
+        if (!unavailable && current && current.prev !== null) {
+          chip.appendChild(el("div", "chip-date", `le ${fmtDay(current.t)}`));
+        }
 
         chip.addEventListener("click", () => {
           chart.setDatasetVisibility(index, !chart.isDatasetVisible(index));
