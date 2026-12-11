@@ -1,9 +1,9 @@
 {
-"derniere_verification": "11/12/2026 10:07:19 (heure de Paris)",
-"derniere_verification_utc": "2026-12-11T09:07:19.000Z",
-"derniere_verification_horodatage": 1796980039,
+"derniere_verification": "11/12/2026 10:37:19 (heure de Paris)",
+"derniere_verification_utc": "2026-12-11T09:37:19.000Z",
+"derniere_verification_horodatage": 1796981839,
 "stations_suivies": 43,
-"stations_modifiees": 0,
-"stations_modifiees_liste": [],
+"stations_modifiees": 3,
+"stations_modifiees_liste": [{"id":"68100006","nom":"Avia Mulhouse"},{"id":"68260001","nom":"E.Leclerc Kingersheim"},{"id":"68170004","nom":"E.Leclerc Rixheim"}],
 "stations_absentes": []
 }
