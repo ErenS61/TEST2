@@ -39,12 +39,17 @@ const SELECT = [
 
 /* ---------------------------- Lecture des stations ---------------------------- */
 
-function readStationIds() {
+// Retourne [{ id, nom }, ...] (sans doublon d'identifiant)
+function readStations() {
   const code = fs.readFileSync(path.join(ROOT, "stations.js"), "utf8");
-  const stations = new vm.Script(code + "\n;stationsParVille;").runInNewContext({});
-  const ids = new Set();
-  Object.values(stations).forEach((list) => list.forEach((s) => ids.add(String(s.id))));
-  return [...ids];
+  const byCity = new vm.Script(code + "\n;stationsParVille;").runInNewContext({});
+  const stations = new Map();
+  Object.values(byCity).forEach((list) =>
+    list.forEach((s) => {
+      if (!stations.has(String(s.id))) stations.set(String(s.id), { id: String(s.id), nom: s.nom });
+    })
+  );
+  return [...stations.values()];
 }
 
 /* ---------------------------------- API ---------------------------------- */
@@ -167,19 +172,10 @@ function updateHistory(history, record, nowSec) {
 /* ---------------------- Journal des vérifications ---------------------- */
 
 const CHECKS_FILE = path.join(HISTORY_DIR, "_verifications.json");
-const CHECKS_KEPT = 96; // les 96 derniers passages (2 jours à raison d'un passage toutes les 30 minutes)
 
 // Écrit l'heure de CHAQUE passage, même sans changement de prix.
+// Le fichier est entièrement réécrit à chaque passage (rien ne s'accumule).
 function writeChecks(nowSec, summary) {
-  let previous = [];
-  try {
-    const data = JSON.parse(fs.readFileSync(CHECKS_FILE, "utf8"));
-    if (Array.isArray(data.dernieres_verifications)) previous = data.dernieres_verifications;
-  } catch (e) {
-    // premier passage : pas de fichier
-  }
-  const recent = [...previous, nowSec].slice(-CHECKS_KEPT);
-
   const parisTime = new Intl.DateTimeFormat("fr-FR", {
     timeZone: "Europe/Paris",
     day: "2-digit",
@@ -193,10 +189,11 @@ function writeChecks(nowSec, summary) {
   const lines = [
     `"derniere_verification": ${JSON.stringify(`${parisTime} (heure de Paris)`)}`,
     `"derniere_verification_utc": ${JSON.stringify(new Date(nowSec * 1000).toISOString())}`,
+    `"derniere_verification_horodatage": ${nowSec}`,
     `"stations_suivies": ${summary.followed}`,
-    `"stations_modifiees": ${summary.updated}`,
-    `"stations_absentes": ${JSON.stringify(summary.missing)}`,
-    `"dernieres_verifications": ${JSON.stringify(recent)}`
+    `"stations_modifiees": ${summary.updated.length}`,
+    `"stations_modifiees_liste": ${JSON.stringify(summary.updated)}`,
+    `"stations_absentes": ${JSON.stringify(summary.missing)}`
   ];
   fs.writeFileSync(CHECKS_FILE, `{\n${lines.join(",\n")}\n}\n`);
 }
@@ -204,7 +201,8 @@ function writeChecks(nowSec, summary) {
 /* ---------------------------------- Main ---------------------------------- */
 
 async function main() {
-  const ids = readStationIds();
+  const stations = readStations();
+  const ids = stations.map((st) => st.id);
   console.log(`${ids.length} station(s) dans stations.js`);
 
   const records = new Map();
@@ -215,10 +213,10 @@ async function main() {
 
   fs.mkdirSync(HISTORY_DIR, { recursive: true });
   const nowSec = Math.floor(Date.now() / 1000);
-  let updated = 0;
+  const updated = []; // stations dont un prix a changé pendant ce passage : { id, nom }
   const missing = [];
 
-  for (const id of ids) {
+  for (const { id, nom } of stations) {
     const record = records.get(id);
     if (!record) {
       console.warn(`⚠️  Station ${id} absente de l'API (fermée ou identifiant incorrect ?)`);
@@ -231,14 +229,14 @@ async function main() {
 
     if (updateHistory(history, record, nowSec)) {
       fs.writeFileSync(path.join(HISTORY_DIR, `${id}.json`), serialize(history));
-      updated++;
-      console.log(`✅ ${id} mis à jour`);
+      updated.push({ id, nom });
+      console.log(`✅ ${id} (${nom}) mis à jour`);
     }
   }
 
   writeChecks(nowSec, { followed: ids.length, updated, missing });
 
-  console.log(`Terminé : ${updated} station(s) modifiée(s), ${missing.length} absente(s) de l'API.`);
+  console.log(`Terminé : ${updated.length} station(s) modifiée(s), ${missing.length} absente(s) de l'API.`);
 }
 
 main().catch((err) => {
