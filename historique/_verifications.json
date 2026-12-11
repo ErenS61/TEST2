@@ -1,9 +1,9 @@
 {
-"derniere_verification": "11/12/2026 11:07:18 (heure de Paris)",
-"derniere_verification_utc": "2026-12-11T10:07:18.000Z",
-"derniere_verification_horodatage": 1796983638,
+"derniere_verification": "11/12/2026 11:37:21 (heure de Paris)",
+"derniere_verification_utc": "2026-12-11T10:37:21.000Z",
+"derniere_verification_horodatage": 1796985441,
 "stations_suivies": 43,
-"stations_modifiees": 2,
-"stations_modifiees_liste": [{"id":"68460002","nom":"Carrefour Express Lutterbach"},{"id":"68540001","nom":"Super U Bollwiller"}],
+"stations_modifiees": 0,
+"stations_modifiees_liste": [],
 "stations_absentes": []
 }
