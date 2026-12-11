@@ -1,9 +1,9 @@
 {
-"derniere_verification": "11/12/2026 09:37:18 (heure de Paris)",
-"derniere_verification_utc": "2026-12-11T08:37:18.000Z",
-"derniere_verification_horodatage": 1796978238,
+"derniere_verification": "11/12/2026 10:07:19 (heure de Paris)",
+"derniere_verification_utc": "2026-12-11T09:07:19.000Z",
+"derniere_verification_horodatage": 1796980039,
 "stations_suivies": 43,
-"stations_modifiees": 3,
-"stations_modifiees_liste": [{"id":"68100002","nom":"E.Leclerc Mulhouse"},{"id":"68400001","nom":"Super U Riedisheim"},{"id":"68490001","nom":"TotalEnergies - Liebenguth"}],
+"stations_modifiees": 0,
+"stations_modifiees_liste": [],
 "stations_absentes": []
 }
