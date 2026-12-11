@@ -1,9 +1,9 @@
 {
-"derniere_verification": "11/12/2026 08:07:17 (heure de Paris)",
-"derniere_verification_utc": "2026-12-11T07:07:17.000Z",
-"derniere_verification_horodatage": 1796972837,
+"derniere_verification": "11/12/2026 08:37:18 (heure de Paris)",
+"derniere_verification_utc": "2026-12-11T07:37:18.000Z",
+"derniere_verification_horodatage": 1796974638,
 "stations_suivies": 43,
-"stations_modifiees": 1,
-"stations_modifiees_liste": [{"id":"67033001","nom":"Auchan Strasbourg"}],
+"stations_modifiees": 0,
+"stations_modifiees_liste": [],
 "stations_absentes": []
 }
