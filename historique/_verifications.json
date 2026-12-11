@@ -1,9 +1,9 @@
 {
-"derniere_verification": "11/12/2026 18:37:26 (heure de Paris)",
-"derniere_verification_utc": "2026-12-11T17:37:26.000Z",
-"derniere_verification_horodatage": 1797010646,
+"derniere_verification": "11/12/2026 19:07:20 (heure de Paris)",
+"derniere_verification_utc": "2026-12-11T18:07:20.000Z",
+"derniere_verification_horodatage": 1797012440,
 "stations_suivies": 43,
-"stations_modifiees": 2,
-"stations_modifiees_liste": [{"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon"},{"id":"68170003","nom":"TotalEnergies - Relais de Rixheim"}],
+"stations_modifiees": 1,
+"stations_modifiees_liste": [{"id":"68200020","nom":"TotalEnergies Access - Relais de Dornach"}],
 "stations_absentes": []
 }
