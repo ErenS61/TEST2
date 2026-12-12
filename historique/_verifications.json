@@ -1,9 +1,9 @@
 {
-"derniere_verification": "12/12/2026 17:37:18 (heure de Paris)",
-"derniere_verification_utc": "2026-12-12T16:37:18.000Z",
-"derniere_verification_horodatage": 1797093438,
+"derniere_verification": "12/12/2026 18:07:17 (heure de Paris)",
+"derniere_verification_utc": "2026-12-12T17:07:17.000Z",
+"derniere_verification_horodatage": 1797095237,
 "stations_suivies": 43,
-"stations_modifiees": 1,
-"stations_modifiees_liste": [{"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon"}],
+"stations_modifiees": 0,
+"stations_modifiees_liste": [],
 "stations_absentes": []
 }
