@@ -47,10 +47,10 @@ jobs:
             echo "Rien à enregistrer."
           else
             if git diff --cached --name-only | grep -qv '^historique/_verifications\.json$'; then
-              git commit -m "Historique des prix"
+              git commit -m "Changement détecté"
               echo "prices=true" >> "$GITHUB_OUTPUT"
             else
-              git commit -m "Vérification des prix : aucun changement"
+              git commit -m "Pas de changement"
               echo "prices=false" >> "$GITHUB_OUTPUT"
             fi
             git pull --rebase
