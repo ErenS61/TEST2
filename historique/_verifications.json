@@ -1,9 +1,9 @@
 {
-"derniere_verification": "14/12/2026 10:47:55 (heure de Paris)",
-"derniere_verification_utc": "2026-12-14T09:47:55.000Z",
-"derniere_verification_horodatage": 1797241675,
+"derniere_verification": "14/12/2026 10:56:40 (heure de Paris)",
+"derniere_verification_utc": "2026-12-14T09:56:40.000Z",
+"derniere_verification_horodatage": 1797242200,
 "stations_suivies": 43,
-"stations_modifiees": 3,
-"stations_modifiees_liste": [{"id":"68260001","nom":"E.Leclerc Kingersheim"},{"id":"68170004","nom":"E.Leclerc Rixheim"},{"id":"68440003","nom":"Intermarché Habsheim"}],
+"stations_modifiees": 1,
+"stations_modifiees_liste": [{"id":"68270003","nom":"Super U Wittenheim"}],
 "stations_absentes": []
 }
