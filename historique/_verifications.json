@@ -1,9 +1,9 @@
 {
-"derniere_verification": "14/12/2026 10:56:40 (heure de Paris)",
-"derniere_verification_utc": "2026-12-14T09:56:40.000Z",
-"derniere_verification_horodatage": 1797242200,
+"derniere_verification": "14/12/2026 11:07:19 (heure de Paris)",
+"derniere_verification_utc": "2026-12-14T10:07:19.000Z",
+"derniere_verification_horodatage": 1797242839,
 "stations_suivies": 43,
-"stations_modifiees": 1,
-"stations_modifiees_liste": [{"id":"68270003","nom":"Super U Wittenheim"}],
+"stations_modifiees": 0,
+"stations_modifiees_liste": [],
 "stations_absentes": []
 }
