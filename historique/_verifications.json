@@ -1,9 +1,9 @@
 {
-"derniere_verification": "14/12/2026 15:07:19 (heure de Paris)",
-"derniere_verification_utc": "2026-12-14T14:07:19.000Z",
-"derniere_verification_horodatage": 1797257239,
+"derniere_verification": "14/12/2026 15:37:18 (heure de Paris)",
+"derniere_verification_utc": "2026-12-14T14:37:18.000Z",
+"derniere_verification_horodatage": 1797259038,
 "stations_suivies": 43,
-"stations_modifiees": 0,
-"stations_modifiees_liste": [],
+"stations_modifiees": 2,
+"stations_modifiees_liste": [{"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"},{"id":"68400001","nom":"Super U Riedisheim"}],
 "stations_absentes": []
 }
