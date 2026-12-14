@@ -1,9 +1,9 @@
 {
-"derniere_verification": "14/12/2026 17:37:19 (heure de Paris)",
-"derniere_verification_utc": "2026-12-14T16:37:19.000Z",
-"derniere_verification_horodatage": 1797266239,
+"derniere_verification": "14/12/2026 18:07:26 (heure de Paris)",
+"derniere_verification_utc": "2026-12-14T17:07:26.000Z",
+"derniere_verification_horodatage": 1797268046,
 "stations_suivies": 43,
-"stations_modifiees": 4,
-"stations_modifiees_liste": [{"id":"68200018","nom":"TotalEnergies Access - Relais Musée de l'Automobile"},{"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon"},{"id":"68400001","nom":"Super U Riedisheim"},{"id":"68490001","nom":"TotalEnergies - Liebenguth"}],
+"stations_modifiees": 1,
+"stations_modifiees_liste": [{"id":"68490001","nom":"TotalEnergies - Liebenguth"}],
 "stations_absentes": []
 }
