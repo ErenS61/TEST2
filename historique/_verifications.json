@@ -1,9 +1,9 @@
 {
-"derniere_verification": "14/12/2026 12:07:26 (heure de Paris)",
-"derniere_verification_utc": "2026-12-14T11:07:26.000Z",
-"derniere_verification_horodatage": 1797246446,
+"derniere_verification": "14/12/2026 12:37:20 (heure de Paris)",
+"derniere_verification_utc": "2026-12-14T11:37:20.000Z",
+"derniere_verification_horodatage": 1797248240,
 "stations_suivies": 43,
-"stations_modifiees": 7,
-"stations_modifiees_liste": [{"id":"68200004","nom":"Carrefour Mulhouse Dornach"},{"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"},{"id":"68270001","nom":"Carrefour Wittenheim"},{"id":"68460001","nom":"TotalEnergies Access - Relais Lutterbach"},{"id":"67033001","nom":"Auchan Strasbourg"},{"id":"68880001","nom":"Match Thann"},{"id":"68620001","nom":"Super U Bitschwiller-lès-Thann"}],
+"stations_modifiees": 2,
+"stations_modifiees_liste": [{"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"},{"id":"67033001","nom":"Auchan Strasbourg"}],
 "stations_absentes": []
 }
