@@ -1,9 +1,9 @@
 {
-"derniere_verification": "14/12/2026 16:07:21 (heure de Paris)",
-"derniere_verification_utc": "2026-12-14T15:07:21.000Z",
-"derniere_verification_horodatage": 1797260841,
+"derniere_verification": "14/12/2026 16:37:19 (heure de Paris)",
+"derniere_verification_utc": "2026-12-14T15:37:19.000Z",
+"derniere_verification_horodatage": 1797262639,
 "stations_suivies": 43,
-"stations_modifiees": 0,
-"stations_modifiees_liste": [],
+"stations_modifiees": 3,
+"stations_modifiees_liste": [{"id":"68200018","nom":"TotalEnergies Access - Relais Musée de l'Automobile"},{"id":"68170003","nom":"TotalEnergies - Relais de Rixheim"},{"id":"68701001","nom":"TotalEnergies - Garage Courtois"}],
 "stations_absentes": []
 }
