@@ -1,9 +1,9 @@
 {
-"derniere_verification": "16/12/2026 17:07:23 (heure de Paris)",
-"derniere_verification_utc": "2026-12-16T16:07:23.000Z",
-"derniere_verification_horodatage": 1797437243,
+"derniere_verification": "16/12/2026 17:37:21 (heure de Paris)",
+"derniere_verification_utc": "2026-12-16T16:37:21.000Z",
+"derniere_verification_horodatage": 1797439041,
 "stations_suivies": 43,
-"stations_modifiees": 1,
-"stations_modifiees_liste": [{"id":"68170002","nom":"Intermarché Rixheim"}],
+"stations_modifiees": 2,
+"stations_modifiees_liste": [{"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon"},{"id":"68270002","nom":"Esso Wittenheim"}],
 "stations_absentes": []
 }
