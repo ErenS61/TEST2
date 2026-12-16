@@ -1,9 +1,9 @@
 {
-"derniere_verification": "16/12/2026 09:07:25 (heure de Paris)",
-"derniere_verification_utc": "2026-12-16T08:07:25.000Z",
-"derniere_verification_horodatage": 1797408445,
+"derniere_verification": "16/12/2026 09:37:18 (heure de Paris)",
+"derniere_verification_utc": "2026-12-16T08:37:18.000Z",
+"derniere_verification_horodatage": 1797410238,
 "stations_suivies": 43,
-"stations_modifiees": 4,
-"stations_modifiees_liste": [{"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon"},{"id":"68400001","nom":"Super U Riedisheim"},{"id":"68490002","nom":"Intermarché Chalampé"},{"id":"68490001","nom":"TotalEnergies - Liebenguth"}],
+"stations_modifiees": 2,
+"stations_modifiees_liste": [{"id":"68400001","nom":"Super U Riedisheim"},{"id":"68440003","nom":"Intermarché Habsheim"}],
 "stations_absentes": []
 }
