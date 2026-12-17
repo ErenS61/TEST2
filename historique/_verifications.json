@@ -1,9 +1,9 @@
 {
-"derniere_verification": "17/12/2026 19:07:50 (heure de Paris)",
-"derniere_verification_utc": "2026-12-17T18:07:50.000Z",
-"derniere_verification_horodatage": 1797530870,
+"derniere_verification": "17/12/2026 19:37:20 (heure de Paris)",
+"derniere_verification_utc": "2026-12-17T18:37:20.000Z",
+"derniere_verification_horodatage": 1797532640,
 "stations_suivies": 43,
-"stations_modifiees": 0,
-"stations_modifiees_liste": [],
+"stations_modifiees": 1,
+"stations_modifiees_liste": [{"id":"68701001","nom":"TotalEnergies - Garage Courtois"}],
 "stations_absentes": []
 }
