@@ -1,9 +1,9 @@
 {
-"derniere_verification": "18/12/2026 01:37:18 (heure de Paris)",
-"derniere_verification_utc": "2026-12-18T00:37:18.000Z",
-"derniere_verification_horodatage": 1797554238,
+"derniere_verification": "18/12/2026 02:07:25 (heure de Paris)",
+"derniere_verification_utc": "2026-12-18T01:07:25.000Z",
+"derniere_verification_horodatage": 1797556045,
 "stations_suivies": 43,
-"stations_modifiees": 5,
-"stations_modifiees_liste": [{"id":"68200018","nom":"TotalEnergies Access - Relais Musée de l'Automobile"},{"id":"68170003","nom":"TotalEnergies - Relais de Rixheim"},{"id":"68460001","nom":"TotalEnergies Access - Relais Lutterbach"},{"id":"67200011","nom":"TotalEnergies - Relais de Schirmeck"},{"id":"68120005","nom":"TotalEnergies Access - Relais de Pfastatt"}],
+"stations_modifiees": 0,
+"stations_modifiees_liste": [],
 "stations_absentes": []
 }
