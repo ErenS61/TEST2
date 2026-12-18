@@ -1,9 +1,9 @@
 {
-"derniere_verification": "18/12/2026 20:37:24 (heure de Paris)",
-"derniere_verification_utc": "2026-12-18T19:37:24.000Z",
-"derniere_verification_horodatage": 1797622644,
+"derniere_verification": "18/12/2026 21:37:24 (heure de Paris)",
+"derniere_verification_utc": "2026-12-18T20:37:24.000Z",
+"derniere_verification_horodatage": 1797626244,
 "stations_suivies": 43,
-"stations_modifiees": 0,
-"stations_modifiees_liste": [],
+"stations_modifiees": 1,
+"stations_modifiees_liste": [{"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"}],
 "stations_absentes": []
 }
