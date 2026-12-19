@@ -1,9 +1,9 @@
 {
-"derniere_verification": "19/12/2026 21:37:32 (heure de Paris)",
-"derniere_verification_utc": "2026-12-19T20:37:32.000Z",
-"derniere_verification_horodatage": 1797712652,
+"derniere_verification": "19/12/2026 22:07:26 (heure de Paris)",
+"derniere_verification_utc": "2026-12-19T21:07:26.000Z",
+"derniere_verification_horodatage": 1797714446,
 "stations_suivies": 43,
-"stations_modifiees": 1,
-"stations_modifiees_liste": [{"id":"68400001","nom":"Super U Riedisheim"}],
+"stations_modifiees": 0,
+"stations_modifiees_liste": [],
 "stations_absentes": []
 }
