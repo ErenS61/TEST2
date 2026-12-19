@@ -1,9 +1,9 @@
 {
-"derniere_verification": "19/12/2026 08:07:26 (heure de Paris)",
-"derniere_verification_utc": "2026-12-19T07:07:26.000Z",
-"derniere_verification_horodatage": 1797664046,
+"derniere_verification": "19/12/2026 08:37:24 (heure de Paris)",
+"derniere_verification_utc": "2026-12-19T07:37:24.000Z",
+"derniere_verification_horodatage": 1797665844,
 "stations_suivies": 43,
-"stations_modifiees": 3,
-"stations_modifiees_liste": [{"id":"68200018","nom":"TotalEnergies Access - Relais Musée de l'Automobile"},{"id":"68313001","nom":"Carrefour Mulhouse"},{"id":"68270002","nom":"Esso Wittenheim"}],
+"stations_modifiees": 1,
+"stations_modifiees_liste": [{"id":"68400001","nom":"Super U Riedisheim"}],
 "stations_absentes": []
 }
