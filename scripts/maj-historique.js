@@ -12,7 +12,8 @@
 //     (la courbe s'interrompt) ;
 //   - rien de nouveau -> rien n'est écrit.
 //
-//  Format d'un point : [horodatage en secondes (UTC), prix ou null]
+//  Format d'un point : ["JJ/MM/AAAA - hh:mm:ss" (heure de Paris), horodatage en secondes (UTC), prix ou null]
+//  (les anciens fichiers au format [horodatage, prix] sont convertis automatiquement)
 // =====================================================================
 "use strict";
 
@@ -102,6 +103,23 @@ function toList(value) {
   return [];
 }
 
+const PARIS_DATE = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "Europe/Paris",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23"
+});
+
+// 1796376600 -> "21/12/2026 - 11:20:34" (heure de Paris)
+function formatParis(sec) {
+  const parts = Object.fromEntries(PARIS_DATE.formatToParts(new Date(sec * 1000)).map((x) => [x.type, x.value]));
+  return `${parts.day}/${parts.month}/${parts.year} - ${parts.hour}:${parts.minute}:${parts.second}`;
+}
+
 function toSeconds(iso) {
   const ms = Date.parse(iso);
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : NaN;
@@ -116,21 +134,40 @@ function pointTime(majSec, lastTs, nowSec) {
   return t;
 }
 
+// Lit un fichier d'historique. En mémoire, un point reste [horodatage, prix] ;
+// le format du fichier (avec la date lisible en premier) est géré ici et dans serialize().
+// Retourne { history, legacy } ou null ; legacy = true si le fichier est encore à l'ancien format.
 function readHistory(id) {
   const file = path.join(HISTORY_DIR, `${id}.json`);
   try {
     const data = JSON.parse(fs.readFileSync(file, "utf8"));
-    if (data && data.carburants) return data;
+    if (data && data.carburants) {
+      let legacy = false;
+      const carburants = {};
+      for (const [key, points] of Object.entries(data.carburants)) {
+        carburants[key] = points.map((pt) => {
+          if (pt.length >= 3) return [pt[1], pt[2]]; // ["date", horodatage, prix]
+          legacy = true;
+          return [pt[0], pt[1]]; // ancien format : [horodatage, prix]
+        });
+      }
+      return { history: { ...data, carburants }, legacy };
+    }
   } catch (e) {
     // fichier absent ou illisible : on repart de zéro
   }
   return null;
 }
 
-// Un carburant par ligne : les différences dans GitHub restent lisibles
+// Un point par ligne, avec la date lisible :
+//   ["21/12/2026 - 11:20:34", 1796376600, 2.305]
 function serialize(history) {
-  const lines = Object.entries(history.carburants).map(([key, points]) => `${JSON.stringify(key)}:${JSON.stringify(points)}`);
-  return `{"id":${JSON.stringify(history.id)},"depuis":${history.depuis},"carburants":{\n${lines.join(",\n")}\n}}\n`;
+  const fuels = Object.entries(history.carburants).map(([key, points]) => {
+    const rows = points.map(([t, p]) => `      [${JSON.stringify(formatParis(t))}, ${t}, ${p === null ? "null" : p}]`);
+    return `    ${JSON.stringify(key)}: [\n${rows.join(",\n")}\n    ]`;
+  });
+  const body = fuels.length ? `{\n${fuels.join(",\n")}\n  }` : "{}";
+  return `{\n  "id": ${JSON.stringify(history.id)},\n  "depuis": ${history.depuis},\n  "carburants": ${body}\n}\n`;
 }
 
 // Retourne true si l'historique a changé
@@ -176,24 +213,23 @@ const CHECKS_FILE = path.join(HISTORY_DIR, "_verifications.json");
 // Écrit l'heure de CHAQUE passage, même sans changement de prix.
 // Le fichier est entièrement réécrit à chaque passage (rien ne s'accumule).
 function writeChecks(nowSec, summary) {
-  const parisTime = new Intl.DateTimeFormat("fr-FR", {
-    timeZone: "Europe/Paris",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit"
-  }).format(new Date(nowSec * 1000));
+  const utc = new Date(nowSec * 1000).toISOString();
+
+  // Stations modifiées : une par ligne, numérotées (reste du JSON valide)
+  const modified = summary.updated.length
+    ? `{\n${summary.updated
+        .map((st, i) => `    ${JSON.stringify(`Station ${i + 1}`)}: ${JSON.stringify({ id: st.id, nom: st.nom })}`)
+        .join(",\n")}\n  }`
+    : "{}";
 
   const lines = [
-    `"derniere_verification": ${JSON.stringify(`${parisTime} (heure de Paris)`)}`,
-    `"derniere_verification_utc": ${JSON.stringify(new Date(nowSec * 1000).toISOString())}`,
-    `"derniere_verification_horodatage": ${nowSec}`,
-    `"stations_suivies": ${summary.followed}`,
-    `"stations_modifiees": ${summary.updated.length}`,
-    `"stations_modifiees_liste": ${JSON.stringify(summary.updated)}`,
-    `"stations_absentes": ${JSON.stringify(summary.missing)}`
+    `  "derniere_verification": ${JSON.stringify(`${formatParis(nowSec)} (heure de Paris)`)}`,
+    `  "derniere_verification_utc": ${JSON.stringify(utc)}`,
+    `  "derniere_verification_horodatage": ${nowSec}`,
+    `  "stations_suivies": ${summary.followed}`,
+    `  "stations_modifiees": ${summary.updated.length}`,
+    `  "stations_modifiees_liste": ${modified}`,
+    `  "stations_absentes": ${JSON.stringify(summary.missing)}`
   ];
   fs.writeFileSync(CHECKS_FILE, `{\n${lines.join(",\n")}\n}\n`);
 }
@@ -215,28 +251,42 @@ async function main() {
   const nowSec = Math.floor(Date.now() / 1000);
   const updated = []; // stations dont un prix a changé pendant ce passage : { id, nom }
   const missing = [];
+  let converted = 0; // anciens fichiers passés au nouveau format (sans changement de prix)
 
   for (const { id, nom } of stations) {
     const record = records.get(id);
+    const existing = readHistory(id);
+    const file = path.join(HISTORY_DIR, `${id}.json`);
+
     if (!record) {
       console.warn(`⚠️  Station ${id} absente de l'API (fermée ou identifiant incorrect ?)`);
       missing.push(id);
+      if (existing && existing.legacy) {
+        fs.writeFileSync(file, serialize(existing.history));
+        converted++;
+      }
       continue;
     }
 
-    const existing = readHistory(id);
-    const history = existing || { id, depuis: nowSec, carburants: {} };
+    const history = existing ? existing.history : { id, depuis: nowSec, carburants: {} };
+    const changed = updateHistory(history, record, nowSec);
 
-    if (updateHistory(history, record, nowSec)) {
-      fs.writeFileSync(path.join(HISTORY_DIR, `${id}.json`), serialize(history));
+    if (changed || (existing && existing.legacy)) {
+      fs.writeFileSync(file, serialize(history));
+    }
+    if (changed) {
       updated.push({ id, nom });
       console.log(`✅ ${id} (${nom}) mis à jour`);
+    } else if (existing && existing.legacy) {
+      converted++;
     }
   }
 
   writeChecks(nowSec, { followed: ids.length, updated, missing });
 
-  console.log(`Terminé : ${updated.length} station(s) modifiée(s), ${missing.length} absente(s) de l'API.`);
+  console.log(
+    `Terminé : ${updated.length} station(s) modifiée(s), ${converted} fichier(s) converti(s), ${missing.length} absente(s) de l'API.`
+  );
 }
 
 main().catch((err) => {

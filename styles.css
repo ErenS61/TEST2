@@ -121,7 +121,8 @@ h1 {
   border-radius: 15px;
   width: 260px;
   padding: 1.8rem;
-  min-height: 145px;
+  /* même hauteur pour toutes les cartes (prix, variation, rupture de stock) */
+  min-height: 165px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -144,7 +145,6 @@ h1 {
   border: 2px solid red;
   box-shadow: 0 0 15px #ff000033;
   animation: blink-border 1s infinite;
-  height: 140px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

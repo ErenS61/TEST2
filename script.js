@@ -1516,7 +1516,22 @@
     const res = await fetch(`${HISTORY_DIR}${encodeURIComponent(stationId)}.json`, { cache: "no-store" });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
+    return normalizeHistory(await res.json());
+  }
+
+  // Les fichiers d'historique ont deux formats possibles pour un point :
+  //   ["21/12/2026 - 11:20:34", 1796376600, 2.305]  (nouveau, avec la date lisible)
+  //   [1796376600, 2.305]                           (ancien)
+  // Le reste du script travaille toujours avec [horodatage, prix].
+  function normalizeHistory(history) {
+    if (!history || !history.carburants) return history;
+    Object.keys(history.carburants).forEach((key) => {
+      const points = history.carburants[key];
+      if (Array.isArray(points)) {
+        history.carburants[key] = points.map((pt) => (pt.length >= 3 ? [pt[1], pt[2]] : [pt[0], pt[1]]));
+      }
+    });
+    return history;
   }
 
   function showHistoryMessage(body, title, text) {
