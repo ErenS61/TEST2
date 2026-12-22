@@ -1,11 +1,9 @@
 {
-  "derniere_verification": "22/12/2026 - 02:07:30 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-22T01:07:30.000Z",
-  "derniere_verification_horodatage": 1797901650,
+  "derniere_verification": "22/12/2026 - 02:37:22 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-22T01:37:22.000Z",
+  "derniere_verification_horodatage": 1797903442,
   "stations_suivies": 43,
-  "stations_modifiees": 1,
-  "stations_modifiees_liste": {
-    "Station 1": {"id":"68120005","nom":"TotalEnergies Access - Relais de Pfastatt"}
-  },
+  "stations_modifiees": 0,
+  "stations_modifiees_liste": {},
   "stations_absentes": []
 }
