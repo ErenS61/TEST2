@@ -1,12 +1,11 @@
 {
-  "derniere_verification": "22/12/2026 - 18:37:24 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-22T17:37:24.000Z",
-  "derniere_verification_horodatage": 1797961044,
+  "derniere_verification": "22/12/2026 - 19:07:24 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-22T18:07:24.000Z",
+  "derniere_verification_horodatage": 1797962844,
   "stations_suivies": 43,
-  "stations_modifiees": 2,
+  "stations_modifiees": 1,
   "stations_modifiees_liste": {
-    "Station 1": {"id":"68440003","nom":"Intermarché Habsheim"},
-    "Station 2": {"id":"68701001","nom":"TotalEnergies - Garage Courtois"}
+    "Station 1": {"id":"68701001","nom":"TotalEnergies - Garage Courtois"}
   },
   "stations_absentes": []
 }
