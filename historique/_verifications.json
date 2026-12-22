@@ -1,12 +1,9 @@
 {
-  "derniere_verification": "22/12/2026 - 12:53:43 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-22T11:53:43.000Z",
-  "derniere_verification_horodatage": 1797940423,
+  "derniere_verification": "22/12/2026 - 13:07:48 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-22T12:07:48.000Z",
+  "derniere_verification_horodatage": 1797941268,
   "stations_suivies": 43,
-  "stations_modifiees": 2,
-  "stations_modifiees_liste": {
-    "Station 1": {"id":"67033001","nom":"Auchan Strasbourg"},
-    "Station 2": {"id":"91140003","nom":"Costco Villebon-sur-Yvette"}
-  },
+  "stations_modifiees": 0,
+  "stations_modifiees_liste": {},
   "stations_absentes": []
 }
