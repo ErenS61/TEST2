@@ -1,9 +1,11 @@
 {
-  "derniere_verification": "22/12/2026 - 15:37:28 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-22T14:37:28.000Z",
-  "derniere_verification_horodatage": 1797950248,
+  "derniere_verification": "22/12/2026 - 16:07:27 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-22T15:07:27.000Z",
+  "derniere_verification_horodatage": 1797952047,
   "stations_suivies": 43,
-  "stations_modifiees": 0,
-  "stations_modifiees_liste": {},
+  "stations_modifiees": 1,
+  "stations_modifiees_liste": {
+    "Station 1": {"id":"68460002","nom":"Carrefour Express Lutterbach"}
+  },
   "stations_absentes": []
 }
