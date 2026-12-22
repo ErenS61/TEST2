@@ -1,9 +1,14 @@
 {
-  "derniere_verification": "22/12/2026 - 09:37:42 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-22T08:37:42.000Z",
-  "derniere_verification_horodatage": 1797928662,
+  "derniere_verification": "22/12/2026 - 10:07:25 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-22T09:07:25.000Z",
+  "derniere_verification_horodatage": 1797930445,
   "stations_suivies": 43,
-  "stations_modifiees": 0,
-  "stations_modifiees_liste": {},
+  "stations_modifiees": 4,
+  "stations_modifiees_liste": {
+    "Station 1": {"id":"68270003","nom":"Super U Wittenheim"},
+    "Station 2": {"id":"68260001","nom":"E.Leclerc Kingersheim"},
+    "Station 3": {"id":"68170004","nom":"E.Leclerc Rixheim"},
+    "Station 4": {"id":"68390002","nom":"Shell Sausheim"}
+  },
   "stations_absentes": []
 }
