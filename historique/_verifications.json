@@ -1,9 +1,12 @@
 {
-  "derniere_verification": "23/12/2026 - 13:37:22 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-23T12:37:22.000Z",
-  "derniere_verification_horodatage": 1798029442,
+  "derniere_verification": "23/12/2026 - 14:07:23 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-23T13:07:23.000Z",
+  "derniere_verification_horodatage": 1798031243,
   "stations_suivies": 43,
-  "stations_modifiees": 0,
-  "stations_modifiees_liste": {},
+  "stations_modifiees": 2,
+  "stations_modifiees_liste": {
+    "Station 1": {"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"},
+    "Station 2": {"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon"}
+  },
   "stations_absentes": []
 }
