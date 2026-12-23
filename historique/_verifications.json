@@ -1,13 +1,9 @@
 {
-  "derniere_verification": "23/12/2026 - 15:07:25 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-23T14:07:25.000Z",
-  "derniere_verification_horodatage": 1798034845,
+  "derniere_verification": "23/12/2026 - 15:37:28 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-23T14:37:28.000Z",
+  "derniere_verification_horodatage": 1798036648,
   "stations_suivies": 43,
-  "stations_modifiees": 3,
-  "stations_modifiees_liste": {
-    "Station 1": {"id":"68200018","nom":"TotalEnergies Access - Relais Musée de l'Automobile"},
-    "Station 2": {"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon"},
-    "Station 3": {"id":"68460001","nom":"TotalEnergies Access - Relais Lutterbach"}
-  },
+  "stations_modifiees": 0,
+  "stations_modifiees_liste": {},
   "stations_absentes": []
 }
