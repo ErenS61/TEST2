@@ -1,11 +1,16 @@
 {
-  "derniere_verification": "25/12/2026 - 00:07:23 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-24T23:07:23.000Z",
-  "derniere_verification_horodatage": 1798153643,
+  "derniere_verification": "25/12/2026 - 00:37:22 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-24T23:37:22.000Z",
+  "derniere_verification_horodatage": 1798155442,
   "stations_suivies": 43,
-  "stations_modifiees": 1,
+  "stations_modifiees": 6,
   "stations_modifiees_liste": {
-    "Station 1": {"id":"68120005","nom":"TotalEnergies Access - Relais de Pfastatt"}
+    "Station 1": {"id":"68200020","nom":"TotalEnergies Access - Relais de Dornach"},
+    "Station 2": {"id":"68200018","nom":"TotalEnergies Access - Relais Musée de l'Automobile"},
+    "Station 3": {"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"},
+    "Station 4": {"id":"68170003","nom":"TotalEnergies - Relais de Rixheim"},
+    "Station 5": {"id":"67200011","nom":"TotalEnergies - Relais de Schirmeck"},
+    "Station 6": {"id":"68120005","nom":"TotalEnergies Access - Relais de Pfastatt"}
   },
   "stations_absentes": []
 }
