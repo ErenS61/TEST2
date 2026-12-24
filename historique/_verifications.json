@@ -1,11 +1,9 @@
 {
-  "derniere_verification": "24/12/2026 - 15:07:24 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-24T14:07:24.000Z",
-  "derniere_verification_horodatage": 1798121244,
+  "derniere_verification": "24/12/2026 - 15:37:25 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-24T14:37:25.000Z",
+  "derniere_verification_horodatage": 1798123045,
   "stations_suivies": 43,
-  "stations_modifiees": 1,
-  "stations_modifiees_liste": {
-    "Station 1": {"id":"68200018","nom":"TotalEnergies Access - Relais Musée de l'Automobile"}
-  },
+  "stations_modifiees": 0,
+  "stations_modifiees_liste": {},
   "stations_absentes": []
 }
