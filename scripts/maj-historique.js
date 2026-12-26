@@ -1,6 +1,6 @@
 // =====================================================================
-//  Met à jour les fichiers historique/<id>.json avec les prix actuels
-//  des stations listées dans stations.js.
+//  Met à jour les fichiers historique/<id> - <nom de la station>.json
+//  avec les prix actuels des stations listées dans stations.js.
 //
 //  Lancé automatiquement par .github/workflows/historique-prix.yml
 //  (ou à la main : node scripts/maj-historique.js).
@@ -12,8 +12,17 @@
 //     (la courbe s'interrompt) ;
 //   - rien de nouveau -> rien n'est écrit.
 //
+//  Anti « faux changements » : l'API de l'État renvoie parfois, pendant un seul
+//  passage, un ancien prix ou un carburant absent, puis redonne les bonnes valeurs.
+//  Un changement n'est donc enregistré que s'il est CONFIRMÉ :
+//   - soit parce que la station l'a déclaré après notre dernier point (date xxx_maj plus récente),
+//   - soit parce qu'on le revoit au passage suivant.
+//  En attendant, il est noté dans historique/_en_attente.json.
+//
 //  Format d'un point : ["JJ/MM/AAAA - hh:mm:ss" (heure de Paris), horodatage en secondes (UTC), prix ou null]
-//  (les anciens fichiers au format [horodatage, prix] sont convertis automatiquement)
+//  Les virgules sont écrites EN DÉBUT de ligne : quand un point est ajouté, GitHub n'affiche
+//  qu'une seule ligne ajoutée (et plus la ligne précédente supprimée puis remise).
+//  Les anciens fichiers (autre format, autre nom) sont convertis automatiquement.
 // =====================================================================
 "use strict";
 
@@ -23,6 +32,8 @@ const vm = require("vm");
 
 const ROOT = path.resolve(__dirname, "..");
 const HISTORY_DIR = path.join(ROOT, "historique");
+const CHECKS_FILE = path.join(HISTORY_DIR, "_verifications.json");
+const PENDING_FILE = path.join(HISTORY_DIR, "_en_attente.json");
 const API_BASE =
   process.env.API_BASE ||
   "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records";
@@ -51,6 +62,17 @@ function readStations() {
     })
   );
   return [...stations.values()];
+}
+
+// Nom du fichier d'une station : "68200026 - Costco Mulhouse.json".
+// ⚠️ La même fonction existe dans script.js : les deux doivent rester identiques.
+function historyFileName(id, nom) {
+  const clean = String(nom || "")
+    .normalize("NFC")
+    .replace(/[\\/:*?"<>|]/g, "-") // caractères interdits dans un nom de fichier
+    .replace(/\s+/g, " ")
+    .trim();
+  return clean ? `${id} - ${clean}.json` : `${id}.json`;
 }
 
 /* ---------------------------------- API ---------------------------------- */
@@ -95,7 +117,7 @@ async function fetchBatch(ids) {
   throw lastError;
 }
 
-/* ------------------------------- Historique ------------------------------- */
+/* ------------------------------- Dates ------------------------------- */
 
 function toList(value) {
   if (Array.isArray(value)) return value;
@@ -125,33 +147,41 @@ function toSeconds(iso) {
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : NaN;
 }
 
-// Date d'un nouveau point : la mise à jour déclarée par la station, sans dépasser "maintenant".
-// Si cette date n'est pas postérieure au point précédent (ex. un carburant revient après une
-// rupture sans que la station ait changé sa date de mise à jour), on prend l'heure de détection.
-function pointTime(majSec, lastTs, nowSec) {
-  let t = Number.isFinite(majSec) ? Math.min(majSec, nowSec) : nowSec;
+// Date d'un nouveau point : la date donnée (mise à jour déclarée par la station, ou première
+// observation), sans dépasser "maintenant". Si elle n'est pas postérieure au point précédent,
+// on prend l'heure de détection.
+function pointTime(wantedSec, lastTs, nowSec) {
+  let t = Number.isFinite(wantedSec) ? Math.min(wantedSec, nowSec) : nowSec;
   if (lastTs !== undefined && t <= lastTs) t = Math.max(nowSec, lastTs + 1);
   return t;
 }
 
-// Lit un fichier d'historique. En mémoire, un point reste [horodatage, prix] ;
-// le format du fichier (avec la date lisible en premier) est géré ici et dans serialize().
-// Retourne { history, legacy } ou null ; legacy = true si le fichier est encore à l'ancien format.
-function readHistory(id) {
-  const file = path.join(HISTORY_DIR, `${id}.json`);
+/* ---------------------------- Fichiers d'historique ---------------------------- */
+
+// Associe chaque identifiant aux fichiers qui existent déjà : "68200026.json" ou "68200026 - xxx.json"
+function listHistoryFiles() {
+  const byId = new Map();
+  if (!fs.existsSync(HISTORY_DIR)) return byId;
+  for (const file of fs.readdirSync(HISTORY_DIR)) {
+    const m = /^(\d+)(?: - .*)?\.json$/.exec(file);
+    if (!m) continue;
+    if (!byId.has(m[1])) byId.set(m[1], []);
+    byId.get(m[1]).push(file);
+  }
+  return byId;
+}
+
+// Lit un fichier d'historique. En mémoire, un point reste [horodatage, prix] ; le format du
+// fichier (avec la date lisible en premier) est géré ici et dans serialize().
+function readHistoryFile(file) {
   try {
     const data = JSON.parse(fs.readFileSync(file, "utf8"));
     if (data && data.carburants) {
-      let legacy = false;
       const carburants = {};
       for (const [key, points] of Object.entries(data.carburants)) {
-        carburants[key] = points.map((pt) => {
-          if (pt.length >= 3) return [pt[1], pt[2]]; // ["date", horodatage, prix]
-          legacy = true;
-          return [pt[0], pt[1]]; // ancien format : [horodatage, prix]
-        });
+        carburants[key] = points.map((pt) => (pt.length >= 3 ? [pt[1], pt[2]] : [pt[0], pt[1]]));
       }
-      return { history: { ...data, carburants }, legacy };
+      return { ...data, carburants };
     }
   } catch (e) {
     // fichier absent ou illisible : on repart de zéro
@@ -159,19 +189,45 @@ function readHistory(id) {
   return null;
 }
 
-// Un point par ligne, avec la date lisible :
-//   ["21/12/2026 - 11:20:34", 1796376600, 2.305]
+// Un point par ligne, virgule EN DÉBUT de ligne (sauf pour le premier point) :
+//    ["21/12/2026 - 11:20:34", 1796376600, 2.305]
+//   ,["22/12/2026 - 06:10:00", 1796450000, 2.299]
 function serialize(history) {
   const fuels = Object.entries(history.carburants).map(([key, points]) => {
-    const rows = points.map(([t, p]) => `      [${JSON.stringify(formatParis(t))}, ${t}, ${p === null ? "null" : p}]`);
-    return `    ${JSON.stringify(key)}: [\n${rows.join(",\n")}\n    ]`;
+    const rows = points.map(
+      ([t, p], i) => `      ${i === 0 ? " " : ","}[${JSON.stringify(formatParis(t))}, ${t}, ${p === null ? "null" : p}]`
+    );
+    return `    ${JSON.stringify(key)}: [\n${rows.join("\n")}\n    ]`;
   });
   const body = fuels.length ? `{\n${fuels.join(",\n")}\n  }` : "{}";
-  return `{\n  "id": ${JSON.stringify(history.id)},\n  "depuis": ${history.depuis},\n  "carburants": ${body}\n}\n`;
+  return [
+    "{",
+    `  "id": ${JSON.stringify(history.id)},`,
+    `  "nom": ${JSON.stringify(history.nom || "")},`,
+    `  "depuis": ${history.depuis},`,
+    `  "carburants": ${body}`,
+    "}",
+    ""
+  ].join("\n");
 }
 
-// Retourne true si l'historique a changé
-function updateHistory(history, record, nowSec) {
+/* --------------------------- Changements en attente --------------------------- */
+
+function readPending() {
+  try {
+    const data = JSON.parse(fs.readFileSync(PENDING_FILE, "utf8"));
+    if (data && typeof data === "object" && !Array.isArray(data)) return data;
+  } catch (e) {
+    // pas de fichier : rien en attente
+  }
+  return {};
+}
+
+/* ------------------------------ Mise à jour ------------------------------ */
+
+// Retourne true si un changement a été ENREGISTRÉ dans l'historique.
+// pending : changements vus une seule fois, en attente de confirmation { carburant: { valeur, depuis } }
+function updateHistory(history, record, nowSec, pending) {
   let changed = false;
   const ruptures = toList(record.carburants_rupture_temporaire);
   const indisponibles = toList(record.carburants_indisponibles);
@@ -188,19 +244,35 @@ function updateHistory(history, record, nowSec) {
       // carburant jamais vu : on ne crée la série qu'à partir d'un vrai prix
       if (value === null) continue;
       history.carburants[key] = [[pointTime(majSec, undefined, nowSec), value]];
+      delete pending[key];
       changed = true;
       continue;
     }
 
     const last = series[series.length - 1];
-    if (value !== null) {
-      if (last[1] !== value) {
-        series.push([pointTime(majSec, last[0], nowSec), value]);
-        changed = true;
-      }
-    } else if (last[1] !== null) {
-      series.push([pointTime(NaN, last[0], nowSec), null]);
+
+    // Rien de nouveau (ou retour à la valeur enregistrée : le changement vu avant était une erreur de l'API)
+    if (value === last[1]) {
+      delete pending[key];
+      continue;
+    }
+
+    // Nouveau prix déclaré par la station APRÈS notre dernier point : c'est un vrai changement
+    const declaredAfterLastPoint = value !== null && Number.isFinite(majSec) && majSec > last[0];
+    const waiting = pending[key];
+
+    if (declaredAfterLastPoint) {
+      series.push([pointTime(majSec, last[0], nowSec), value]);
+      delete pending[key];
       changed = true;
+    } else if (waiting && waiting.valeur === value) {
+      // vu deux passages de suite : confirmé, daté de la première observation
+      series.push([pointTime(waiting.depuis, last[0], nowSec), value]);
+      delete pending[key];
+      changed = true;
+    } else {
+      // vu une seule fois pour l'instant : on attend le passage suivant
+      pending[key] = { valeur: value, depuis: nowSec };
     }
   }
   return changed;
@@ -208,19 +280,16 @@ function updateHistory(history, record, nowSec) {
 
 /* ---------------------- Journal des vérifications ---------------------- */
 
-const CHECKS_FILE = path.join(HISTORY_DIR, "_verifications.json");
-
 // Écrit l'heure de CHAQUE passage, même sans changement de prix.
 // Le fichier est entièrement réécrit à chaque passage (rien ne s'accumule).
 function writeChecks(nowSec, summary) {
   const utc = new Date(nowSec * 1000).toISOString();
 
-  // Stations modifiées : une par ligne, numérotées (reste du JSON valide)
-  const modified = summary.updated.length
-    ? `{\n${summary.updated
-        .map((st, i) => `    ${JSON.stringify(`Station ${i + 1}`)}: ${JSON.stringify({ id: st.id, nom: st.nom })}`)
-        .join(",\n")}\n  }`
-    : "{}";
+  // Un élément par ligne, numéroté (reste du JSON valide)
+  const numbered = (items, label, format) =>
+    items.length
+      ? `{\n${items.map((item, i) => `    ${JSON.stringify(`${label} ${i + 1}`)}: ${JSON.stringify(format(item))}`).join(",\n")}\n  }`
+      : "{}";
 
   const lines = [
     `  "derniere_verification": ${JSON.stringify(`${formatParis(nowSec)} (heure de Paris)`)}`,
@@ -228,13 +297,26 @@ function writeChecks(nowSec, summary) {
     `  "derniere_verification_horodatage": ${nowSec}`,
     `  "stations_suivies": ${summary.followed}`,
     `  "stations_modifiees": ${summary.updated.length}`,
-    `  "stations_modifiees_liste": ${modified}`,
+    `  "stations_modifiees_liste": ${numbered(summary.updated, "Station", (st) => ({ id: st.id, nom: st.nom }))}`,
+    `  "changements_en_attente": ${numbered(summary.pending, "Changement", (c) => c)}`,
     `  "stations_absentes": ${JSON.stringify(summary.missing)}`
   ];
   fs.writeFileSync(CHECKS_FILE, `{\n${lines.join(",\n")}\n}\n`);
 }
 
 /* ---------------------------------- Main ---------------------------------- */
+
+function writeIfDifferent(file, text) {
+  let current = null;
+  try {
+    current = fs.readFileSync(file, "utf8");
+  } catch (e) {
+    // le fichier n'existe pas encore
+  }
+  if (current === text) return false;
+  fs.writeFileSync(file, text);
+  return true;
+}
 
 async function main() {
   const stations = readStations();
@@ -249,43 +331,73 @@ async function main() {
 
   fs.mkdirSync(HISTORY_DIR, { recursive: true });
   const nowSec = Math.floor(Date.now() / 1000);
-  const updated = []; // stations dont un prix a changé pendant ce passage : { id, nom }
+  const existingFiles = listHistoryFiles();
+  const pendingAll = readPending();
+
+  const updated = []; // stations dont un prix a changé (changement enregistré) : { id, nom }
   const missing = [];
-  let converted = 0; // anciens fichiers passés au nouveau format (sans changement de prix)
+  let converted = 0; // fichiers réécrits sans changement de prix (nouveau format, nouveau nom...)
+  let renamed = 0;
 
   for (const { id, nom } of stations) {
-    const record = records.get(id);
-    const existing = readHistory(id);
-    const file = path.join(HISTORY_DIR, `${id}.json`);
+    const wanted = historyFileName(id, nom);
+    const wantedPath = path.join(HISTORY_DIR, wanted);
 
-    if (!record) {
+    // Fichier existant sous un autre nom (ancien nom "<id>.json", station renommée...) : on le renomme
+    const found = existingFiles.get(id) || [];
+    if (!found.includes(wanted) && found.length) {
+      fs.renameSync(path.join(HISTORY_DIR, found[0]), wantedPath);
+      renamed++;
+      console.log(`📝 ${found[0]} renommé en ${wanted}`);
+    }
+
+    const record = records.get(id);
+    let history = readHistoryFile(wantedPath);
+
+    let changed = false;
+    if (record) {
+      history = history || { id, depuis: nowSec, carburants: {} };
+      const stationPending = pendingAll[id] || (pendingAll[id] = {});
+      changed = updateHistory(history, record, nowSec, stationPending);
+      if (!Object.keys(stationPending).length) delete pendingAll[id];
+    } else {
       console.warn(`⚠️  Station ${id} absente de l'API (fermée ou identifiant incorrect ?)`);
       missing.push(id);
-      if (existing && existing.legacy) {
-        fs.writeFileSync(file, serialize(existing.history));
+    }
+
+    if (history) {
+      history.id = id;
+      history.nom = nom;
+      const written = writeIfDifferent(wantedPath, serialize(history));
+      if (changed) {
+        updated.push({ id, nom });
+        console.log(`✅ ${id} (${nom}) mis à jour`);
+      } else if (written) {
         converted++;
       }
-      continue;
-    }
-
-    const history = existing ? existing.history : { id, depuis: nowSec, carburants: {} };
-    const changed = updateHistory(history, record, nowSec);
-
-    if (changed || (existing && existing.legacy)) {
-      fs.writeFileSync(file, serialize(history));
-    }
-    if (changed) {
-      updated.push({ id, nom });
-      console.log(`✅ ${id} (${nom}) mis à jour`);
-    } else if (existing && existing.legacy) {
-      converted++;
     }
   }
 
-  writeChecks(nowSec, { followed: ids.length, updated, missing });
+  // Changements vus une seule fois, en attente de confirmation (pour le journal)
+  const names = new Map(stations.map((st) => [st.id, st.nom]));
+  const pendingList = [];
+  for (const [id, fuels] of Object.entries(pendingAll)) {
+    for (const [key, p] of Object.entries(fuels)) {
+      pendingList.push({
+        id,
+        nom: names.get(id) || "",
+        carburant: FUELS[key] || key,
+        valeur: p.valeur === null ? "indisponible" : p.valeur
+      });
+    }
+  }
+
+  writeIfDifferent(PENDING_FILE, `${JSON.stringify(pendingAll, null, 2)}\n`);
+  writeChecks(nowSec, { followed: ids.length, updated, missing, pending: pendingList });
 
   console.log(
-    `Terminé : ${updated.length} station(s) modifiée(s), ${converted} fichier(s) converti(s), ${missing.length} absente(s) de l'API.`
+    `Terminé : ${updated.length} station(s) modifiée(s), ${pendingList.length} changement(s) en attente, ` +
+      `${converted} fichier(s) converti(s), ${renamed} renommé(s), ${missing.length} absente(s) de l'API.`
   );
 }
 

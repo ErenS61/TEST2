@@ -1512,11 +1512,31 @@
 
   /* ----- Fenêtre ----- */
 
-  async function fetchHistory(stationId) {
-    const res = await fetch(`${HISTORY_DIR}${encodeURIComponent(stationId)}.json`, { cache: "no-store" });
+  // Nom du fichier d'historique d'une station : "68200026 - Costco Mulhouse.json".
+  // ⚠️ La même fonction existe dans scripts/maj-historique.js : les deux doivent rester identiques.
+  function historyFileName(id, nom) {
+    const clean = String(nom || "")
+      .normalize("NFC")
+      .replace(/[\\/:*?"<>|]/g, "-") // caractères interdits dans un nom de fichier
+      .replace(/\s+/g, " ")
+      .trim();
+    return clean ? `${id} - ${clean}.json` : `${id}.json`;
+  }
+
+  async function fetchHistoryFile(fileName) {
+    const res = await fetch(`${HISTORY_DIR}${encodeURIComponent(fileName)}`, { cache: "no-store" });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return normalizeHistory(await res.json());
+  }
+
+  async function fetchHistory(stationId) {
+    const found = findStation(stationId);
+    const named = historyFileName(stationId, found ? found.station.nom : "");
+    const history = await fetchHistoryFile(named);
+    if (history || named === `${stationId}.json`) return history;
+    // pas encore renommé par le robot : ancien nom du fichier
+    return fetchHistoryFile(`${stationId}.json`);
   }
 
   // Les fichiers d'historique ont deux formats possibles pour un point :
