@@ -142,6 +142,11 @@ function formatParis(sec) {
   return `${parts.day}/${parts.month}/${parts.year} - ${parts.hour}:${parts.minute}:${parts.second}`;
 }
 
+// 1796376600 -> "21/12/2026" (heure de Paris)
+function formatParisDay(sec) {
+  return formatParis(sec).split(" - ")[0];
+}
+
 function toSeconds(iso) {
   const ms = Date.parse(iso);
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : NaN;
@@ -213,14 +218,47 @@ function serialize(history) {
 
 /* --------------------------- Changements en attente --------------------------- */
 
+// En mémoire : { "<id>": { "<carburant>": { valeur, depuis } } }
+// Le fichier contient en plus le nom de la station et la date lisible (voir writePending).
 function readPending() {
   try {
     const data = JSON.parse(fs.readFileSync(PENDING_FILE, "utf8"));
-    if (data && typeof data === "object" && !Array.isArray(data)) return data;
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      const pending = {};
+      for (const [id, entry] of Object.entries(data)) {
+        // nouveau format : { nom, carburants: {...} } ; ancien format : directement les carburants
+        const fuels = entry && entry.carburants && typeof entry.carburants === "object" ? entry.carburants : entry;
+        const clean = {};
+        for (const [key, p] of Object.entries(fuels || {})) {
+          if (p && typeof p === "object" && "valeur" in p && Number.isFinite(p.depuis)) {
+            clean[key] = { valeur: p.valeur, depuis: p.depuis };
+          }
+        }
+        if (Object.keys(clean).length) pending[id] = clean;
+      }
+      return pending;
+    }
   } catch (e) {
     // pas de fichier : rien en attente
   }
   return {};
+}
+
+// Écrit _en_attente.json, lisible : nom de la station + date (JJ/MM/AAAA) de la première observation.
+//   "68200004": {
+//     "nom": "Carrefour Mulhouse Dornach",
+//     "carburants": { "gazole": { "valeur": 2.049, "date": "25/12/2026", "depuis": 1798157264 } }
+//   }
+function writePending(pending, names) {
+  const out = {};
+  for (const [id, fuels] of Object.entries(pending)) {
+    if (!names.has(id)) continue; // station retirée de stations.js : on oublie ses notes
+    out[id] = { nom: names.get(id), carburants: {} };
+    for (const [key, p] of Object.entries(fuels)) {
+      out[id].carburants[key] = { valeur: p.valeur, date: formatParisDay(p.depuis), depuis: p.depuis };
+    }
+  }
+  writeIfDifferent(PENDING_FILE, `${JSON.stringify(out, null, 2)}\n`);
 }
 
 /* ------------------------------ Mise à jour ------------------------------ */
@@ -382,6 +420,7 @@ async function main() {
   const names = new Map(stations.map((st) => [st.id, st.nom]));
   const pendingList = [];
   for (const [id, fuels] of Object.entries(pendingAll)) {
+    if (!names.has(id)) continue;
     for (const [key, p] of Object.entries(fuels)) {
       pendingList.push({
         id,
@@ -392,7 +431,7 @@ async function main() {
     }
   }
 
-  writeIfDifferent(PENDING_FILE, `${JSON.stringify(pendingAll, null, 2)}\n`);
+  writePending(pendingAll, names);
   writeChecks(nowSec, { followed: ids.length, updated, missing, pending: pendingList });
 
   console.log(
