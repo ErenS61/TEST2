@@ -33,9 +33,9 @@ jobs:
       - name: Mettre à jour l'historique
         run: node scripts/maj-historique.js
 
-      # Chaque passage écrit l'heure de vérification dans historique/_verifications.json.
-      # Si seul ce fichier a changé (aucun prix modifié), le commit porte [skip ci] :
-      # inutile de republier le site pour ça.
+      # Chaque passage écrit l'heure de vérification dans historique/_verifications.json
+      # (et les changements à confirmer dans historique/_en_attente.json).
+      # Les fichiers dont le nom commence par « _ » ne comptent pas comme un changement de prix.
       - name: Enregistrer les changements
         id: commit
         run: |
@@ -46,7 +46,7 @@ jobs:
             echo "prices=false" >> "$GITHUB_OUTPUT"
             echo "Rien à enregistrer."
           else
-            if git diff --cached --name-only | grep -qv '^historique/_verifications\.json$'; then
+            if git diff --cached --name-only | grep -qv '^historique/_'; then
               git commit -m "Changement détecté ✅"
               echo "prices=true" >> "$GITHUB_OUTPUT"
             else
