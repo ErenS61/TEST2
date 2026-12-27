@@ -1,11 +1,16 @@
 {
-  "68100009": {
-    "nom": "TotalEnergies - Relais du Rebberg",
+  "68490001": {
+    "nom": "TotalEnergies - Liebenguth",
     "carburants": {
-      "e85": {
+      "sp98": {
         "valeur": null,
         "date": "27/12/2026",
-        "depuis": 1798398464
+        "depuis": 1798400245
+      },
+      "sp95": {
+        "valeur": null,
+        "date": "27/12/2026",
+        "depuis": 1798400245
       }
     }
   }
