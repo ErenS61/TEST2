@@ -1,12 +1,1 @@
-{
-  "68120005": {
-    "nom": "TotalEnergies Access - Relais de Pfastatt",
-    "carburants": {
-      "e10": {
-        "valeur": null,
-        "date": "27/12/2026",
-        "depuis": 1798366048
-      }
-    }
-  }
-}
+{}
