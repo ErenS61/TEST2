@@ -1,17 +1,1 @@
-{
-  "68490001": {
-    "nom": "TotalEnergies - Liebenguth",
-    "carburants": {
-      "sp98": {
-        "valeur": null,
-        "date": "27/12/2026",
-        "depuis": 1798403082
-      },
-      "sp95": {
-        "valeur": null,
-        "date": "27/12/2026",
-        "depuis": 1798403082
-      }
-    }
-  }
-}
+{}
