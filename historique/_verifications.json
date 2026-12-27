@@ -1,16 +1,13 @@
 {
-  "derniere_verification": "27/12/2026 - 20:37:25 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-27T19:37:25.000Z",
-  "derniere_verification_horodatage": 1798400245,
+  "derniere_verification": "27/12/2026 - 21:07:25 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-27T20:07:25.000Z",
+  "derniere_verification_horodatage": 1798402045,
   "stations_suivies": 43,
-  "stations_modifiees": 2,
-  "stations_modifiees_liste": {
-    "Station 1": {"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"},
-    "Station 2": {"id":"68490001","nom":"TotalEnergies - Liebenguth"}
-  },
+  "stations_modifiees": 0,
+  "stations_modifiees_liste": {},
   "changements_en_attente": {
-    "Changement 1": {"id":"68490001","nom":"TotalEnergies - Liebenguth","carburant":"SP98","valeur":"indisponible"},
-    "Changement 2": {"id":"68490001","nom":"TotalEnergies - Liebenguth","carburant":"SP95","valeur":"indisponible"}
+    "Changement 1": {"id":"68490001","nom":"TotalEnergies - Liebenguth","carburant":"Gazole","valeur":1.899},
+    "Changement 2": {"id":"68490001","nom":"TotalEnergies - Liebenguth","carburant":"E10","valeur":1.85}
   },
   "stations_absentes": []
 }
