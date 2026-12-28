@@ -1,16 +1,11 @@
 {
-  "68701001": {
-    "nom": "TotalEnergies - Garage Courtois",
+  "68100009": {
+    "nom": "TotalEnergies - Relais du Rebberg",
     "carburants": {
-      "gazole": {
-        "valeur": 1.981,
+      "e85": {
+        "valeur": null,
         "date": "28/12/2026",
-        "depuis": 1798486643
-      },
-      "e10": {
-        "valeur": 1.967,
-        "date": "28/12/2026",
-        "depuis": 1798486643
+        "depuis": 1798488448
       }
     }
   }
