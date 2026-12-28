@@ -1,1 +1,17 @@
-{}
+{
+  "68701001": {
+    "nom": "TotalEnergies - Garage Courtois",
+    "carburants": {
+      "gazole": {
+        "valeur": 1.981,
+        "date": "28/12/2026",
+        "depuis": 1798486643
+      },
+      "e10": {
+        "valeur": 1.967,
+        "date": "28/12/2026",
+        "depuis": 1798486643
+      }
+    }
+  }
+}
