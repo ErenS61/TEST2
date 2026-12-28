@@ -1,1 +1,17 @@
-{}
+{
+  "68110006": {
+    "nom": "TotalEnergies Access - Relais Île Napoléon",
+    "carburants": {
+      "gazole": {
+        "valeur": null,
+        "date": "28/12/2026",
+        "depuis": 1798479444
+      },
+      "e85": {
+        "valeur": null,
+        "date": "28/12/2026",
+        "depuis": 1798479444
+      }
+    }
+  }
+}
