@@ -1,1 +1,27 @@
-{}
+{
+  "68200020": {
+    "nom": "TotalEnergies Access - Relais de Dornach",
+    "carburants": {
+      "gazole": {
+        "valeur": null,
+        "date": "28/12/2026",
+        "depuis": 1798438060
+      },
+      "e85": {
+        "valeur": null,
+        "date": "28/12/2026",
+        "depuis": 1798438060
+      },
+      "e10": {
+        "valeur": null,
+        "date": "28/12/2026",
+        "depuis": 1798438060
+      },
+      "sp98": {
+        "valeur": null,
+        "date": "28/12/2026",
+        "depuis": 1798438060
+      }
+    }
+  }
+}
