@@ -1,13 +1,10 @@
 {
-  "derniere_verification": "29/12/2026 - 07:07:42 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-29T06:07:42.000Z",
-  "derniere_verification_horodatage": 1798524462,
+  "derniere_verification": "29/12/2026 - 07:37:28 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-29T06:37:28.000Z",
+  "derniere_verification_horodatage": 1798526248,
   "stations_suivies": 43,
-  "stations_modifiees": 2,
-  "stations_modifiees_liste": {
-    "Station 1": {"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon"},
-    "Station 2": {"id":"68120002","nom":"Super U Pfastatt"}
-  },
+  "stations_modifiees": 0,
+  "stations_modifiees_liste": {},
   "changements_en_attente": {},
   "stations_absentes": []
 }
