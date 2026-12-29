@@ -1,21 +1,11 @@
 {
-  "68110006": {
-    "nom": "TotalEnergies Access - Relais Île Napoléon",
+  "68200018": {
+    "nom": "TotalEnergies Access - Relais Musée de l'Automobile",
     "carburants": {
-      "gazole": {
+      "sp98": {
         "valeur": null,
         "date": "29/12/2026",
-        "depuis": 1798565844
-      },
-      "e85": {
-        "valeur": null,
-        "date": "29/12/2026",
-        "depuis": 1798565844
-      },
-      "e10": {
-        "valeur": null,
-        "date": "29/12/2026",
-        "depuis": 1798565844
+        "depuis": 1798567645
       }
     }
   }
