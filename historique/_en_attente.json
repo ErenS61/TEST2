@@ -1,1 +1,12 @@
-{}
+{
+  "68200018": {
+    "nom": "TotalEnergies Access - Relais Musée de l'Automobile",
+    "carburants": {
+      "e10": {
+        "valeur": null,
+        "date": "29/12/2026",
+        "depuis": 1798556844
+      }
+    }
+  }
+}
