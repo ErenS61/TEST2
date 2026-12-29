@@ -1,10 +1,14 @@
 {
-  "derniere_verification": "29/12/2026 - 08:07:24 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-29T07:07:24.000Z",
-  "derniere_verification_horodatage": 1798528044,
+  "derniere_verification": "29/12/2026 - 09:07:24 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-29T08:07:24.000Z",
+  "derniere_verification_horodatage": 1798531644,
   "stations_suivies": 43,
-  "stations_modifiees": 0,
-  "stations_modifiees_liste": {},
+  "stations_modifiees": 3,
+  "stations_modifiees_liste": {
+    "Station 1": {"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"},
+    "Station 2": {"id":"68313001","nom":"Carrefour Mulhouse"},
+    "Station 3": {"id":"68540001","nom":"Super U Bollwiller"}
+  },
   "changements_en_attente": {},
   "stations_absentes": []
 }
