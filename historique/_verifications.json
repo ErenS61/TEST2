@@ -1,10 +1,14 @@
 {
-  "derniere_verification": "29/12/2026 - 18:07:23 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-29T17:07:23.000Z",
-  "derniere_verification_horodatage": 1798564043,
+  "derniere_verification": "29/12/2026 - 18:37:24 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-29T17:37:24.000Z",
+  "derniere_verification_horodatage": 1798565844,
   "stations_suivies": 43,
   "stations_modifiees": 0,
   "stations_modifiees_liste": {},
-  "changements_en_attente": {},
+  "changements_en_attente": {
+    "Changement 1": {"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon","carburant":"Gazole","valeur":"indisponible"},
+    "Changement 2": {"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon","carburant":"E85","valeur":"indisponible"},
+    "Changement 3": {"id":"68110006","nom":"TotalEnergies Access - Relais Île Napoléon","carburant":"E10","valeur":"indisponible"}
+  },
   "stations_absentes": []
 }
