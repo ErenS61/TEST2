@@ -1,17 +1,1 @@
-{
-  "68310001": {
-    "nom": "Super U Wittelsheim",
-    "carburants": {
-      "gazole": {
-        "valeur": 1.895,
-        "date": "29/12/2026",
-        "depuis": 1798544247
-      },
-      "e10": {
-        "valeur": 1.879,
-        "date": "29/12/2026",
-        "depuis": 1798544247
-      }
-    }
-  }
-}
+{}
