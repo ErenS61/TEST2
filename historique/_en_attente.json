@@ -1,1 +1,37 @@
-{}
+{
+  "68270003": {
+    "nom": "Super U Wittenheim",
+    "carburants": {
+      "gazole": {
+        "valeur": 1.932,
+        "date": "30/12/2026",
+        "depuis": 1798623445
+      },
+      "e10": {
+        "valeur": 1.897,
+        "date": "30/12/2026",
+        "depuis": 1798623445
+      },
+      "sp98": {
+        "valeur": 1.999,
+        "date": "30/12/2026",
+        "depuis": 1798623445
+      }
+    }
+  },
+  "68390002": {
+    "nom": "Shell Sausheim",
+    "carburants": {
+      "gazole": {
+        "valeur": 2.134,
+        "date": "30/12/2026",
+        "depuis": 1798623445
+      },
+      "sp98": {
+        "valeur": 2.202,
+        "date": "30/12/2026",
+        "depuis": 1798623445
+      }
+    }
+  }
+}
