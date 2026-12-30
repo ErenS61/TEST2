@@ -1,26 +1,16 @@
 {
-  "68110006": {
-    "nom": "TotalEnergies Access - Relais Île Napoléon",
+  "68270002": {
+    "nom": "Esso Wittenheim",
     "carburants": {
-      "gazole": {
-        "valeur": null,
-        "date": "30/12/2026",
-        "depuis": 1798650445
-      },
-      "e85": {
-        "valeur": null,
-        "date": "30/12/2026",
-        "depuis": 1798650445
-      },
       "e10": {
-        "valeur": null,
+        "valeur": 1.889,
         "date": "30/12/2026",
-        "depuis": 1798650445
+        "depuis": 1798652243
       },
       "sp98": {
-        "valeur": null,
+        "valeur": 1.989,
         "date": "30/12/2026",
-        "depuis": 1798650445
+        "depuis": 1798652243
       }
     }
   }
