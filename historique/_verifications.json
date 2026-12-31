@@ -1,14 +1,10 @@
 {
-  "derniere_verification": "31/12/2026 - 11:07:38 (heure de Paris)",
-  "derniere_verification_utc": "2026-12-31T10:07:38.000Z",
-  "derniere_verification_horodatage": 1798711658,
+  "derniere_verification": "31/12/2026 - 11:37:32 (heure de Paris)",
+  "derniere_verification_utc": "2026-12-31T10:37:32.000Z",
+  "derniere_verification_horodatage": 1798713452,
   "stations_suivies": 43,
-  "stations_modifiees": 3,
-  "stations_modifiees_liste": {
-    "Station 1": {"id":"68170002","nom":"Intermarché Rixheim"},
-    "Station 2": {"id":"68440003","nom":"Intermarché Habsheim"},
-    "Station 3": {"id":"68390002","nom":"Shell Sausheim"}
-  },
+  "stations_modifiees": 0,
+  "stations_modifiees_liste": {},
   "changements_en_attente": {},
   "stations_absentes": []
 }
