@@ -1,17 +1,1 @@
-{
-  "68200004": {
-    "nom": "Carrefour Mulhouse Dornach",
-    "carburants": {
-      "gazole": {
-        "valeur": 1.919,
-        "date": "31/12/2026",
-        "depuis": 1798726045
-      },
-      "sp98": {
-        "valeur": 2.015,
-        "date": "31/12/2026",
-        "depuis": 1798726045
-      }
-    }
-  }
-}
+{}
