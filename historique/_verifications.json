@@ -1,21 +1,10 @@
 {
-  "derniere_verification": "01/01/2027 - 01:37:25 (heure de Paris)",
-  "derniere_verification_utc": "2027-01-01T00:37:25.000Z",
-  "derniere_verification_horodatage": 1798763845,
+  "derniere_verification": "01/01/2027 - 02:07:19 (heure de Paris)",
+  "derniere_verification_utc": "2027-01-01T01:07:19.000Z",
+  "derniere_verification_horodatage": 1798765639,
   "stations_suivies": 43,
-  "stations_modifiees": 10,
-  "stations_modifiees_liste": {
-    "Station 1": {"id":"68200020","nom":"TotalEnergies Access - Relais de Dornach"},
-    "Station 2": {"id":"68200018","nom":"TotalEnergies Access - Relais Musée de l'Automobile"},
-    "Station 3": {"id":"68100009","nom":"TotalEnergies - Relais du Rebberg"},
-    "Station 4": {"id":"68170003","nom":"TotalEnergies - Relais de Rixheim"},
-    "Station 5": {"id":"68390004","nom":"TotalEnergies - Relais Battenheim"},
-    "Station 6": {"id":"68460001","nom":"TotalEnergies Access - Relais Lutterbach"},
-    "Station 7": {"id":"67200011","nom":"TotalEnergies - Relais de Schirmeck"},
-    "Station 8": {"id":"68120005","nom":"TotalEnergies Access - Relais de Pfastatt"},
-    "Station 9": {"id":"68390003","nom":"Avia Sausheim"},
-    "Station 10": {"id":"68701001","nom":"TotalEnergies - Garage Courtois"}
-  },
+  "stations_modifiees": 0,
+  "stations_modifiees_liste": {},
   "changements_en_attente": {},
   "stations_absentes": []
 }
