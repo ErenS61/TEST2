@@ -1,26 +1,11 @@
 {
-  "68100009": {
-    "nom": "TotalEnergies - Relais du Rebberg",
+  "68100002": {
+    "nom": "E.Leclerc Mulhouse",
     "carburants": {
-      "gazole": {
-        "valeur": null,
-        "date": "02/01/2027",
-        "depuis": 1798879041
-      },
-      "e85": {
-        "valeur": null,
-        "date": "02/01/2027",
-        "depuis": 1798879041
-      },
       "e10": {
-        "valeur": null,
+        "valeur": 1.865,
         "date": "02/01/2027",
-        "depuis": 1798879041
-      },
-      "sp98": {
-        "valeur": null,
-        "date": "02/01/2027",
-        "depuis": 1798879041
+        "depuis": 1798880840
       }
     }
   }
