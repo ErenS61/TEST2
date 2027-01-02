@@ -1,1 +1,17 @@
-{}
+{
+  "68703001": {
+    "nom": "E.Leclerc Cernay",
+    "carburants": {
+      "gazole": {
+        "valeur": 1.898,
+        "date": "02/01/2027",
+        "depuis": 1798920439
+      },
+      "e10": {
+        "valeur": 1.884,
+        "date": "02/01/2027",
+        "depuis": 1798920439
+      }
+    }
+  }
+}
